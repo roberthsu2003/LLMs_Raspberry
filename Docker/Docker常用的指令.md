@@ -1,172 +1,133 @@
-# Docker 常用指令大全 (Cheat Sheet)
+[課程總覽](../README.md) › [Docker 總覽](./README.md) › 常用指令速查
 
-這是一份 Docker 常用指令的速查表，旨在幫助您快速找到日常開發和維護中需要用到的指令。文件將指令分為映像檔、容器、Compose、網路與資料卷、系統管理等類別。
+# Docker 常用指令速查
 
----
+忘記指令時，依照想做的事查詢。將 `my-web`、`nginx:alpine` 等名稱換成自己的內容。
 
-## 💻 容器管理 (Container Management)
+**本章導覽** ｜ [容器](#容器) ｜ [映像檔](#映像檔) ｜ [Compose](#compose) ｜ [資料卷與網路](#資料卷與網路) ｜ [檢查問題](#檢查問題) ｜ [清理空間](#清理空間)
 
-管理容器的生命週期，從建立、執行到停止和移除。
+## 容器
 
-| 指令 | 說明 |
-| :--- | :--- |
-| `docker run [OPTIONS] IMAGE [COMMAND]` | 根據指定的映像檔建立並啟動一個新容器。 |
-| `docker ps` | 列出目前**正在執行**的容器。 |
-| `docker start [CONTAINER]` | 啟動一個或多個已經停止的容器。 |
-| `docker stop [CONTAINER]` | 停止一個或多個正在執行的容器。 |
-| `docker restart [CONTAINER]` | 重啟一個或多個容器。 |
-| `docker rm [CONTAINER]` | 移除一個或多個已經停止的容器。 |
-| `docker logs [CONTAINER]` | 獲取容器的日誌。 |
-| `docker exec [OPTIONS] [CONTAINER] [COMMAND]` | 在一個正在執行的容器內部執行指令。 |
-| `docker inspect [CONTAINER]` | 顯示一個或多個容器的詳細資訊。 |
+| 想做的事 | 指令 |
+| --- | --- |
+| 建立並啟動容器（Container） | `docker run -d --name my-web -p 8081:80 nginx:alpine` |
+| 查看執行中的容器 | `docker ps` |
+| 查看全部容器，包含已停止 | `docker ps -a` |
+| 停止、啟動、重新啟動 | `docker stop my-web`、`docker start my-web`、`docker restart my-web` |
+| 刪除已停止的容器 | `docker rm my-web` |
+| 停止並刪除 | `docker rm -f my-web` |
+| 進入容器 | `docker exec -it my-web sh` |
+| 從容器複製檔案 | `docker cp my-web:/etc/nginx/nginx.conf .` |
 
-#### `docker run` 常用選項
+參數說明請看[第 03 章](./Docker_Run.md)。
 
--   `-d`：在背景 (detached mode) 執行容器。
--   `-p <HOST_PORT>:<CONTAINER_PORT>`：將主機的連接埠映射到容器的連接埠。
--   `-it`：以互動模式 (`-i`) 和 TTY (`-t`) 執行容器，通常用於進入容器的 shell。
--   `--name <CONTAINER_NAME>`：為容器指定一個名稱。
--   `--rm`：當容器停止時自動將其移除。
--   `-v <SOURCE>:<TARGET>`：掛載一個資料卷或綁定一個主機目錄。
--   `-e <KEY>=<VALUE>`：設定環境變數。
+## 映像檔
 
-**範例：**
+| 想做的事 | 指令 |
+| --- | --- |
+| 下載映像檔（Image） | `docker pull nginx:alpine` |
+| 列出映像檔 | `docker images` |
+| 製作映像檔 | `docker build -t my-app:1.0 .` |
+| 不使用先前結果，重新製作 | `docker build --no-cache -t my-app:1.0 .` |
+| 加上另一個名稱 | `docker tag my-app:1.0 你的帳號/my-app:1.0` |
+| 上傳到 Docker Hub | `docker push 你的帳號/my-app:1.0` |
+| 刪除映像檔 | `docker rmi nginx:alpine` |
+
+## Compose
+
+在 `compose.yaml` 所在的資料夾執行。
+
+| 想做的事 | 指令 |
+| --- | --- |
+| 啟動或套用新設定 | `docker compose up -d` |
+| 重新製作並啟動 | `docker compose up -d --build` |
+| 查看狀態 | `docker compose ps` |
+| 查看紀錄 | `docker compose logs -f` |
+| 更新映像檔 | `docker compose pull`，再執行 `docker compose up -d` |
+| 停止並移除，保留資料 | `docker compose down` |
+
+> `docker compose down -v` 會一併刪除設定檔建立的資料卷，資料無法復原。
+
+## 資料卷與網路
+
+| 想做的事 | 指令 |
+| --- | --- |
+| 列出資料卷（Volume） | `docker volume ls` |
+| 建立資料卷 | `docker volume create my-data` |
+| 查看資料卷位置 | `docker volume inspect my-data` |
+| 刪除資料卷與其中的資料 | `docker volume rm my-data` |
+| 列出網路 | `docker network ls` |
+| 建立網路 | `docker network create my-network` |
+| 查看網路中的容器 | `docker network inspect my-network` |
+
+## 檢查問題
+
+服務無法使用時，依序檢查。
+
+1. 確認容器是否正在執行。
+
 ```bash
-# 啟動一個名為 my-nginx 的 Nginx 容器，並將主機的 8080 連接埠映射到容器的 80 連接埠
-docker run -d -p 8080:80 --name my-nginx nginx
-
-# 進入一個 Ubuntu 容器的 bash shell
-docker run -it --rm ubuntu bash
+docker ps -a
 ```
 
-#### `docker ps` 常用選項
+2. 查看最後 50 行紀錄。
 
--   `-a` 或 `--all`：列出所有容器，包括已經停止的。
--   `-q` 或 `--quiet`：只顯示容器的 ID。
-
-#### `docker rm` 常用選項
-
--   `-f` 或 `--force`：強制移除一個正在執行的容器。
-
-#### `docker logs` 常用選項
-
--   `-f` 或 `--follow`：持續追蹤日誌輸出。
--   `--tail <NUMBER>`：只顯示最後 N 行的日誌。
-
-**範例：**
 ```bash
-# 持續追蹤 my-nginx 容器的日誌
-docker logs -f my-nginx
-
-# 移除所有已停止的容器
-docker rm $(docker ps -aqf "status=exited")
+docker logs --tail 50 my-web
 ```
 
----
+3. 查看 CPU 與記憶體（RAM）用量。
 
-## 🖼️ 映像檔管理 (Image Management)
-
-管理 Docker 映像檔，包括建置、拉取、推送和移除。
-
-| 指令 | 說明 |
-| :--- | :--- |
-| `docker build [OPTIONS] PATH` | 根據指定路徑下的 Dockerfile 建置一個映像檔。 |
-| `docker pull [IMAGE]` | 從倉庫 (Registry，預設為 Docker Hub) 拉取一個映像檔。 |
-| `docker images` 或 `docker image ls` | 列出本地儲存的所有映像檔。 |
-| `docker rmi [IMAGE]` 或 `docker image rm [IMAGE]` | 移除一個或多個映像檔。 |
-| `docker tag [SOURCE_IMAGE] [TARGET_IMAGE]` | 為映像檔建立一個新的標籤 (tag)。 |
-| `docker push [IMAGE]` | 將一個映像檔推送到遠端倉庫。 |
-| `docker history [IMAGE]` | 顯示一個映像檔的建置歷史。 |
-| `docker inspect [IMAGE]` | 顯示一個映像檔的詳細資訊。 |
-
-#### `docker build` 常用選項
-
--   `-t <NAME>:<TAG>` 或 `--tag <NAME>:<TAG>`：為建置的映像檔指定名稱和標籤。
--   `--no-cache`：建置時不使用任何快取。
-
-**範例：**
 ```bash
-# 使用當前目錄的 Dockerfile 建置一個名為 my-app:1.0 的映像檔
-docker build -t my-app:1.0 .
-
-# 移除所有懸空 (dangling) 的映像檔
-docker rmi $(docker images -qf "dangling=true")
+docker stats --no-stream
 ```
 
----
+4. 查看埠號（Port）設定。
 
-## 🚀 Docker Compose (多容器管理)
-
-使用 `compose.yaml` 檔案來管理多容器應用程式。
-
-| 指令 | 說明 |
-| :--- | :--- |
-| `docker compose up` | 根據 `compose.yaml` 建立並啟動所有服務。 |
-| `docker compose down` | 停止並移除所有服務的容器、網路。 |
-| `docker compose ps` | 列出 Compose 專案中的所有容器。 |
-| `docker compose logs` | 查看所有服務的日誌。 |
-| `docker compose exec [SERVICE] [COMMAND]` | 在指定的服務容器中執行指令。 |
-| `docker compose build` | 建置或重新建置所有服務的映像檔。 |
-| `docker compose pull` | 拉取所有服務所需的映像檔。 |
-| `docker compose stop` / `start` / `restart` | 停止 / 啟動 / 重啟所有服務。 |
-
-**範例：**
 ```bash
-# 在背景啟動所有服務
-docker compose up -d
-
-# 停止並移除所有資源，包含資料卷
-docker compose down --volumes
-
-# 進入 `web` 服務的 shell
-docker compose exec web sh
+docker port my-web
 ```
 
----
+| `STATUS` | 意思 |
+| --- | --- |
+| `Up` | 正在執行 |
+| `Up (healthy)` | 正在執行，並已通過檢查 |
+| `Restarting` | 不斷重新啟動，請查看紀錄 |
+| `Exited (0)` | 工作正常結束 |
+| `Exited` 後方是其他數字 | 發生錯誤，請查看紀錄 |
 
-## 🔗 網路與資料卷 (Network & Volume Management)
+## 清理空間
 
-管理 Docker 的網路和資料卷，實現容器間通訊和資料持久化。
+1. 查看目前用量。
 
-| 類別 | 指令 | 說明 |
-|:--- |:---|:---|
-| **網路** | `docker network ls` | 列出所有網路。 |
-| | `docker network create [NETWORK]` | 建立一個新的網路。 |
-| | `docker network inspect [NETWORK]` | 查看網路的詳細資訊。 |
-| | `docker network rm [NETWORK]` | 移除一個或多個網路。 |
-| | `docker network prune` | 移除所有未被使用的網路。 |
-| **資料卷** | `docker volume ls` | 列出所有資料卷。 |
-| | `docker volume create [VOLUME]` | 建立一個新的資料卷。 |
-| | `docker volume inspect [VOLUME]` | 查看資料卷的詳細資訊。 |
-| | `docker volume rm [VOLUME]` | 移除一個或多個資料卷。 |
-| | `docker volume prune` | 移除所有未被使用的資料卷。 |
+```bash
+docker system df
+```
 
----
+2. 先執行影響最小的清理，刪除沒有名稱的舊映像檔。
 
-## ⚙️ 系統管理 (System Management)
+```bash
+docker image prune
+```
 
-查看 Docker 系統資訊和清理佔用的資源。
+3. 空間仍不足時，刪除製作映像檔的暫存資料。
 
-| 指令 | 說明 |
-| :--- | :--- |
-| `docker info` | 顯示 Docker 系統的全域資訊。 |
-| `docker version` | 顯示 Docker 的版本資訊。 |
-| `docker system df` | 顯示 Docker 佔用的磁碟空間。 |
-| `docker system prune` | 清理系統中所有未使用的資源。 |
+```bash
+docker builder prune
+```
 
-#### `docker system prune`
-這是一個強大但需要謹慎使用的指令。
+**預期結果**：最後一行顯示釋放的空間。
 
--   `docker system prune`：
-    -   移除所有已停止的容器。
-    -   移除所有未被任何容器使用的網路。
-    -   移除所有懸空 (dangling) 的映像檔。
-    -   移除所有懸空的建置快取。
+執行下列指令前，請先確認影響。
 
--   `docker system prune -a` 或 `--all`：
-    -   在上述基礎上，額外移除**所有未被任何容器使用**的映像檔。
+| 指令 | 會刪除的內容 |
+| --- | --- |
+| `docker image prune -a` | 所有沒有被容器使用的映像檔，需要時要重新下載 |
+| `docker system prune` | 已停止的容器、未使用的網路、沒有名稱的映像檔與暫存資料 |
+| `docker system prune -a` | 上述內容，以及所有沒有被容器使用的映像檔 |
+| `docker volume prune` | 未使用的 **匿名** 資料卷 |
+| `docker volume prune -a` | **所有** 未使用的資料卷，包含自己命名的資料，無法復原 |
 
--   `docker system prune --volumes`：
-    -   在 `prune` 的基礎上，額外移除所有未被任何容器使用的**資料卷**。
+> 不要排程自動執行 `docker system prune -af`。暫時停止的服務會被刪除，之後也必須重新下載映像檔。
 
-> **⚠️ 警告**：`docker system prune -a --volumes` 是清理磁碟空間的終極手段，它會刪除大量未使用的資源。在執行前，請務必確認沒有您想保留但暫時未使用的映像檔或資料卷。
+[🏠 回總覽](./README.md)

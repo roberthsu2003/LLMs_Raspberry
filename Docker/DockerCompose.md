@@ -1,221 +1,215 @@
-# Docker Compose：輕鬆管理多容器應用程式
+[課程總覽](../README.md) › [Docker 總覽](./README.md) › 07 使用 Docker Compose
 
-在學會使用 Dockerfile 建置單一映像檔後，您很快會發現，一個真實的應用程式通常由多個部分組成，例如一個網站前端、一個後端 API 和一個資料庫。若要手動管理這些容器的啟動順序、網路和資料卷，將會變得非常繁瑣且容易出錯。
+**學習進度** ｜ [01 安裝 Docker](./raspberry安裝docker.md) ｜ [02 容器化基礎](./Docker容器化基礎與n8n部署準備.md) ｜ [03 docker run 常用參數](./Docker_Run.md) ｜ [04 用 Volume 保存資料](./DockerVolume.md) ｜ [05 使用 Docker Hub](./Docker_Hub介紹.md) ｜ [06 撰寫 Dockerfile](./DockerFile說明.md) ｜ **07 使用 Docker Compose** ｜ [08 部署 n8n](./部署n8n.md)
 
-**Docker Compose** 就是為了解決這個問題而生的。
+# 07 使用 Docker Compose
 
----
+**本章導覽** ｜ [從 docker run 改成設定檔](#從-docker-run-改成設定檔) ｜ [同時啟動兩項服務](#同時啟動兩項服務) ｜ [常用指令](#常用指令) ｜ [自己改改看](#自己改改看) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 📋 目錄
-- [Docker Compose 是什麼？](#docker-compose-是什麼)
-- [為什麼我們需要 Docker Compose？](#為什麼我們需要-docker-compose)
-- [安裝方式](#安裝方式)
-- [Compose 檔案 (`compose.yaml`) 詳解](#compose-檔案-composeyaml-詳解)
-- [常用 Docker Compose 指令](#常用-docker-compose-指令)
-- [實戰範例：使用 Compose 部署 WordPress 網站](#實戰範例-使用-compose-部署-wordpress-網站)
-- [總結](#總結)
+一個服務可能需要設定埠號（Port）、資料位置與密碼。每次都輸入長指令，容易遺漏內容。**Docker Compose** 把設定寫在 `compose.yaml`，用一個指令啟動全部服務。
 
----
+使用第 01 章的方式安裝 Docker 時，已經包含 Compose。新版指令是 `docker compose`，中間使用空白。舊版 `docker-compose` 已停止維護。
 
-## 🤔 Docker Compose 是什麼？
+## 從 docker run 改成設定檔
 
-Docker Compose 是一個用來**定義和執行多容器 Docker 應用程式**的工具。
+下列指令可以改寫成設定檔。
 
-您可以透過一個 YAML 檔案 (`compose.yaml`) 來設定應用程式所需的所有**服務 (services)**、**網路 (networks)** 和**資料卷 (volumes)**。然後，只需一個簡單的指令，就能根據您的設定檔，一次啟動或關閉所有相關的容器。
-
-把它想像成一個**交響樂團的指揮**：
--   每個**容器** (Container) 就像一個**樂手**。
--   `docker run` 指令只能一次指揮一位樂手。
--   **Docker Compose** 就像指揮家，拿著**樂譜 (`compose.yaml`)**，只需揮動指揮棒 (`docker compose up`)，就能讓整個樂團（您的應用程式）和諧地演奏起來。
-
----
-
-## ✨ 為什麼我們需要 Docker Compose？
-
-1.  **簡化多容器管理**
-    您不再需要輸入一長串帶有各種參數的 `docker run` 指令。所有設定都集中在一個 YAML 檔案中，清晰明瞭。
-
-2.  **應用程式架構即程式碼 (Architecture as Code)**
-    `compose.yaml` 檔案本身就是一份應用程式架構的說明文件，可以與您的專案程式碼一起納入版本控制 (如 Git)，方便團隊協作和追蹤變更。
-
-3.  **環境一致性**
-    團隊中的每位成員都可以使用同一個 `compose.yaml` 檔案，一鍵啟動完全相同的開發環境，徹底解決「在我電腦上可以跑」的經典問題。
-
-4.  **內建服務探索 (Service Discovery)**
-    Compose 會為您的應用程式建立一個專屬的網路。在該網路中，每個服務都可以直接使用**服務名稱**作為主機名稱 (hostname) 來互相存取。例如，您的 `web` 服務可以直接連接到 `db:5432` 來存取資料庫服務。
-
----
-
-## 🔧 安裝方式
-
-現代版本的 Docker (無論是 Docker Desktop 或透過官方腳本安裝的 Docker Engine) 都已經**內建了 Docker Compose** 作為一個 CLI 插件。
-
-您可以透過以下指令來驗證是否安裝成功：
 ```bash
-docker compose version
+docker run -d --restart unless-stopped -p 8081:80 \
+  -v "$PWD/html":/usr/share/nginx/html:ro nginx:alpine
 ```
-如果看到版本號，代表您已經可以開始使用了。
 
-### 在樹莓派上使用
-
-本文件中的範例已選用 **ARM 架構相容** 的映像檔（如 `nginx:alpine`、`postgres:15-alpine`、`mariadb:10.11`、`wordpress:apache`），可直接在樹莓派上執行。若曾使用 `mysql:8.0` 等僅以 x86 為主的映像而出現錯誤，改為本文件內的寫法即可。
-
----
-
-## 📄 Compose 檔案 (`compose.yaml`) 詳解
-
-Compose 檔案是一個 YAML 格式的文字檔，預設檔名為 `compose.yaml` 或 `docker-compose.yml`。
-
-一個基本的 `compose.yaml` 結構如下（使用現成映像檔，**樹莓派 / ARM 相容**）：
 ```yaml
-# 檔案的最頂層，定義了所有服務
+name: my-website
+
 services:
-  # 服務 A：Web 伺服器 (使用官方映像，無需 Dockerfile)
   web:
     image: nginx:alpine
-    ports:
-      - "8080:80"
-    # 可選：掛載自訂設定檔時，需先準備好 nginx.conf
-
-  # 服務 B：資料庫 (Alpine 版較小，適合樹莓派)
-  db:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-    volumes:
-      - db-data:/var/lib/postgresql/data
     restart: unless-stopped
-
-# 統一管理具名資料卷
-volumes:
-  db-data:
-
-# 統一管理網路（可省略，Compose 會自動建立）
-networks:
-  default:
-    driver: bridge
+    ports:
+      - "8081:80"
+    volumes:
+      - ./html:/usr/share/nginx/html:ro # ro 表示容器只能讀取
 ```
 
-### 核心 `services` 設定詳解
+| `docker run` | `compose.yaml` |
+| --- | --- |
+| `nginx:alpine` | `image` |
+| `-p 8081:80` | `ports` |
+| `-v` | `volumes` |
+| `-e` | `environment` |
+| `--restart` | `restart` |
+| `-d` | 啟動時使用 `docker compose up -d` |
 
-在 `services` 區塊下，您可以定義多個服務，每個服務代表一個容器。以下是一些最常用的設定鍵：
+1. 從專案根目錄進入範例資料夾。
 
--   `image: <image_name>`：指定要使用的 Docker **映像檔**，例如 `nginx:alpine`。Compose 會先在本地尋找，若找不到則會從 Docker Hub 拉取。
--   `build: <path>`：指定包含 Dockerfile 的**路徑**。Compose 會使用該 Dockerfile 來**建置**一個客製化映像檔。例如 `build: .`。
--   `ports: ["<HOST_PORT>:<CONTAINER_PORT>"]`：將主機的連接埠**映射**到容器的連接埠。
--   `volumes: ["<SOURCE>:<TARGET>"]`：**掛載**資料卷。來源可以是主機的路徑 (`./code:/app`) 或是一個具名資料卷 (`db-data:/var/lib/mysql`)。
--   `environment: ["<KEY>=<VALUE>"]`：設定**環境變數**。
--   `env_file: <file_path>`：從一個檔案讀取環境變數。
--   `depends_on: [<service_name>]`：設定服務間的**依賴關係**，這會影響服務的啟動順序。例如，網站服務應該在資料庫服務啟動後才啟動。
--   `networks: [<network_name>]`：將服務連接到指定的**網路**。
--   `command: <command>`：**覆蓋**映像檔預設的 `CMD` 指令。
--   `restart: <policy>`：設定容器的**重啟策略**，例如 `always` (總是重啟), `on-failure` (失敗時重啟), `unless-stopped` (除非手動停止，否則總是重啟)。
-
----
-
-## ⌨️ 常用 Docker Compose 指令
-
-所有指令都在包含 `compose.yaml` 檔案的目錄下執行。
-
--   `docker compose up`
-    最常用的指令。它會一次性建置、(重新)建立、啟動並附加到所有服務的容器上。
-    -   加上 `-d` (`--detach`) 旗標，可以在**背景執行**。
-    -   加上 `--build` 旗標，會在啟動前強制重新建置映像檔。
-
--   `docker compose down`
-    停止並**移除**所有由 `up` 指令建立的容器和網路。
-    -   加上 `--volumes` 旗標，會連同具名資料卷一起移除。
-
--   `docker compose ps`
-    列出目前專案中所有容器的狀態。
-
--   `docker compose logs`
-    查看所有服務的日誌輸出。
-    -   加上 `-f` (`--follow`) 可以持續追蹤新的日誌。
-    -   `docker compose logs <service_name>` 可以只看特定服務的日誌。
-
--   `docker compose exec <service_name> <command>`
-    在一個**正在執行**的服務容器中執行一個指令。
-    -   例如：`docker compose exec web bash` 可以在 `web` 服務中開啟一個互動式的 shell。
-
--   `docker compose build`
-    單獨建置或重新建置服務的映像檔。
-
--   `docker compose pull`
-    拉取所有服務所需的最新映像檔。
-
--   `docker compose stop` / `start` / `restart`
-    停止、啟動或重啟專案中的所有服務。
-
----
-
-## 🚀 實戰範例：使用 Compose 部署 WordPress 網站
-
-WordPress 是一個非常流行的內容管理系統，它需要一個 PHP 執行環境和一個資料庫。這正是 Docker Compose 的完美應用場景。
-
-> **樹莓派說明**：以下範例使用 **MariaDB** 取代 MySQL，在 ARM 架構（樹莓派）上相容性更好、較不易出現映像檔或執行錯誤。WordPress 與 MariaDB 完全相容，使用方式相同。
-
-#### 步驟 1: 建立 `compose.yaml` 檔案
-```yaml
-services:
-  # 資料庫服務 (使用 MariaDB，樹莓派 / ARM 友善)
-  db:
-    image: mariadb:10.11
-    container_name: wordpress_db
-    volumes:
-      - db_data:/var/lib/mysql
-    environment:
-      MYSQL_ROOT_PASSWORD: somerootpassword
-      MYSQL_DATABASE: wordpress
-      MYSQL_USER: wordpress
-      MYSQL_PASSWORD: wordpresspassword
-    restart: unless-stopped
-    # 樹莓派記憶體較小時可加上資源限制，避免 OOM
-    # deploy:
-    #   resources:
-    #     limits:
-    #       memory: 512M
-
-  # WordPress 服務
-  wordpress:
-    depends_on:
-      - db
-    image: wordpress:apache
-    container_name: wordpress_web
-    ports:
-      - "8080:80"
-    environment:
-      WORDPRESS_DB_HOST: db:3306
-      WORDPRESS_DB_USER: wordpress
-      WORDPRESS_DB_PASSWORD: wordpresspassword
-      WORDPRESS_DB_NAME: wordpress
-    restart: unless-stopped
-
-volumes:
-  db_data:
+```bash
+cd Docker/範例檔/nginx
 ```
 
-#### 步驟 2: 啟動應用程式
-在存放 `compose.yaml` 的目錄中，執行：
+2. 啟動服務。
+
 ```bash
 docker compose up -d
 ```
-Compose 會自動：
-1.  拉取 `mariadb:10.11` 和 `wordpress:apache` 映像檔（皆支援樹莓派 ARM）。
-2.  建立一個名為 `db_data` 的具名資料卷。
-3.  建立一個專屬的網路，讓 `wordpress` 和 `db` 服務可以互相通訊。
-4.  先啟動 `db` 容器，再啟動 `wordpress` 容器。
 
-#### 步驟 3: 設定 WordPress
-打開瀏覽器，訪問 `http://localhost:8080`。您會看到 WordPress 的安裝畫面。按照畫面提示完成安裝即可。
+3. 開啟 `http://<樹莓派IP>:8081`。
 
-您的所有文章、設定都會儲存在 `db` 容器中，而資料庫檔案本身則被安全地存放在 Docker 的 `db_data` 資料卷裡，即使您執行 `docker compose down`，資料也不會遺失。
+**預期結果**：顯示「這是從 Raspberry Pi 提供的網頁」。
 
----
+4. 停止並移除。
 
-## 📝 總結
+```bash
+docker compose down
+```
 
-Docker Compose 是每一位 Docker 使用者都應該掌握的關鍵工具。它極大地簡化了本地開發和測試環境的設定，讓管理由多個服務組成的複雜應用程式變得輕而易舉。
+### 撰寫 YAML 的規則
 
-透過將您的應用程式架構編寫在 `compose.yaml` 檔案中，您不僅提升了開發效率，也為後續的部署和維護打下了堅實的基礎。
+- 使用 **空格** 縮排，不可使用 Tab。同一層的內容要對齊。
+- 冒號後方要有一個空格。
+- 以 `-` 開頭的是清單。
+- 埠號加上引號，例如 `"8081:80"`。
+
+不需要寫 `version:`，新版 Compose 會忽略並顯示警告。
+
+## 同時啟動兩項服務
+
+WordPress 需要網頁程式與資料庫。下列設定會一起啟動，並等資料庫準備好才啟動 WordPress。
+
+![瀏覽器連到 WordPress 容器，WordPress 再用服務名稱 db 連到資料庫](./images/wordpress.svg)
+
+```yaml
+name: wordpress
+
+services:
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${DB_PASSWORD:?請先在 .env 設定資料庫密碼}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck: # 確認資料庫已能接受連線
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  wordpress:
+    image: wordpress:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy # 等資料庫準備好才啟動
+    ports:
+      - "8082:80"
+    environment:
+      WORDPRESS_DB_HOST: db # 使用服務名稱連線
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - wp_data:/var/www/html
+
+volumes:
+  db_data:
+  wp_data:
+```
+
+### 啟動 WordPress
+
+1. 從專案根目錄進入範例資料夾。
+
+```bash
+cd Docker/範例檔/wordpress
+```
+
+2. 複製設定範本。
+
+```bash
+cp .env.example .env
+```
+
+3. 產生密碼並複製。
+
+```bash
+openssl rand -hex 16
+```
+
+4. 執行 `nano .env`，將密碼貼到 `DB_PASSWORD=` 後方。
+5. 啟動服務。
+
+```bash
+docker compose up -d
+```
+
+6. 查看狀態，等待 `db` 顯示 `healthy`。
+
+```bash
+docker compose ps
+```
+
+7. 開啟 `http://<樹莓派IP>:8082`，依畫面建立網站。
+
+**預期結果**：能登入 WordPress 並新增文章。執行 `docker compose down` 再重新啟動後，文章仍然存在。
+
+### 讀懂重要設定
+
+| 設定 | 用途 |
+| --- | --- |
+| `WORDPRESS_DB_HOST: db` | 用服務名稱連到資料庫，不需要知道 IP |
+| `${DB_PASSWORD}` | 從 `.env` 讀取密碼 |
+| `healthcheck` | 定期確認資料庫能使用 |
+| `depends_on` 與 `service_healthy` | 等資料庫準備好才啟動 WordPress |
+| 最下方的 `volumes` | 宣告用來保存資料的資料卷（Volume） |
+
+資料庫沒有設定 `ports`，因此只有 WordPress 能連線，其他裝置無法直接使用。
+
+## 常用指令
+
+下列指令都要在 `compose.yaml` 所在的資料夾執行。
+
+| 想做的事 | 指令 |
+| --- | --- |
+| 啟動，或套用修改後的設定 | `docker compose up -d` |
+| 查看狀態 | `docker compose ps` |
+| 持續查看紀錄 | `docker compose logs -f` |
+| 在服務中執行指令 | `docker compose exec 服務名稱 sh` |
+| 檢查設定檔 | `docker compose config` |
+| 下載新版映像檔（Image） | `docker compose pull` |
+| 停止並移除容器（Container） | `docker compose down` |
+
+> `docker compose down -v` 會 **一併刪除資料**。只想停止服務時，不要加上 `-v`。`docker compose config` 會顯示 `.env` 的密碼，不要將結果貼給他人。
+
+## 自己改改看
+
+將 WordPress 改用 8085。
+
+1. 修改 `ports` 左邊的數字。
+2. 執行 `docker compose up -d`。
+
+**預期結果**：只有 WordPress 重新建立，資料庫繼續執行。已完成安裝的 WordPress 會記住原本的網址，因此請在首次設定前修改。
+
+[↑ 回到本章導覽](#07-使用-docker-compose)
+
+## 常見問題
+
+| 現象 | 處理方式 |
+| --- | --- |
+| `no configuration file provided` | 切換到 `compose.yaml` 所在的資料夾 |
+| `yaml: line ...` | 檢查該行附近的縮排與冒號 |
+| `請先在 .env 設定資料庫密碼` | 建立 `.env` 並填入密碼 |
+| `Error establishing a database connection` | 用 `docker compose logs db` 查看原因。若啟動後才修改密碼，資料庫仍會使用第一次設定的密碼 |
+| `project name must not be empty` | 資料夾名稱全是中文時，在最上方加入 `name: 英文名稱` |
+
+## 自我檢核
+
+- 能將簡單的 `docker run` 指令改寫成 `compose.yaml`。
+- 能說明 WordPress 為什麼可以使用 `db` 連到資料庫。
+- 能說明 `down` 與 `down -v` 的差別。
+
+[⬅️ 06 撰寫 Dockerfile](./DockerFile說明.md) ｜ [🏠 回總覽](./README.md) ｜ [08 部署 n8n ➔](./部署n8n.md)

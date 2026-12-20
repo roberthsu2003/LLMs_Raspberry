@@ -1,0 +1,20 @@
+name: n8n
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:stable
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      TZ: Asia/Taipei
+      GENERIC_TIMEZONE: Asia/Taipei # 排程使用的時區
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?請先在 .env 設定加密金鑰}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true} # 只有 HTTPS 才傳送登入資料
+    volumes:
+      - n8n_data:/home/node/.n8n # 帳號、工作流程與加密後的憑證
+
+volumes:
+  n8n_data:
+    name: n8n_data

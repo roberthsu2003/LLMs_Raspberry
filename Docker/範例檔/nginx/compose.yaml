@@ -1,0 +1,10 @@
+name: my-website
+
+services:
+  web:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    volumes:
+      - ./html:/usr/share/nginx/html:ro # ro 表示容器只能讀取

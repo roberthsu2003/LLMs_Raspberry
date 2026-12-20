@@ -6,3 +6,5 @@ node_modules
 __pycache__/
 open-webui-backup.tar.gz
 ngrok-policy.yml
+n8n-backup.tar.gz
+demo-data.tar.gz

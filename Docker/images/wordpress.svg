@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1225 262"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>WordPress 與資料庫的連線</title>
+  <desc>瀏覽器連到 WordPress 容器的 8082，WordPress 用服務名稱 db 連到 MariaDB，文章保存在資料卷。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="612.424" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">WordPress 與資料庫的連線</text>
+  <rect x="40" y="96" width="245.712" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="162.856" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">瀏覽器</text>
+  <text x="162.856" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">開啟 8082</text>
+  <path d="M291.712 159 L333.712 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="339.712" y="96" width="245.712" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="462.568" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">WordPress</text>
+  <text x="462.568" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">顯示網站</text>
+  <text x="462.568" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">與管理畫面</text>
+  <path d="M591.424 159 L633.424 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="639.424" y="96" width="245.712" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="762.28" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">MariaDB 資料庫</text>
+  <text x="762.28" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">服務名稱是 db</text>
+  <text x="762.28" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">不對外開放</text>
+  <path d="M891.136 159 L933.136 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="939.136" y="96" width="245.712" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="1061.99" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">資料卷（Volume）</text>
+  <text x="1061.99" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">保存文章與帳號</text>
+</svg>

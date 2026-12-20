@@ -1,0 +1,7 @@
+# 複製成 ngrok-policy.yml 後再修改帳號與密碼
+on_http_request:
+  - actions:
+      - type: basic-auth
+        config:
+          credentials:
+            - "demo:請換成自己的密碼"

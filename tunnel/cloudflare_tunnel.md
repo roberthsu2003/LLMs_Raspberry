@@ -1,343 +1,174 @@
-# Cloudflare Tunnel
+[課程總覽](../README.md) › [遠端連線總覽](./README.md) › 05 Cloudflare Tunnel
 
-## 目錄
+**學習進度** ｜ [01 認識區域網路](./local_network.md) ｜ [02 SSH Tunnel](./ssh_tunnel.md) ｜ [03 使用 ngrok 暫時分享](./ngrok_tunnel.md) ｜ [04 網域與 Cloudflare DNS](./cloudflare_dns_github_page.md) ｜ **05 Cloudflare Tunnel**
 
-- [什麼是 Cloudflare Tunnel？](#什麼是-cloudflare-tunnel)
-- [快速開始](#快速開始)
-  - [前置需求](#前置需求)
-  - [選擇部署方式](#選擇部署方式)
-- [方式一：在 Raspberry Pi OS 上設定（推薦初學者）](#方式一在-raspberry-pi-os-上設定推薦初學者)
-  - [步驟一：設定個人網域](#步驟一設定個人網域)
-  - [步驟二：建立 Tunnel](#步驟二建立-tunnel)
-  - [步驟三：整合 DNS](#步驟三整合-dns)
-  - [步驟四：驗證與檢查](#步驟四驗證與檢查)
-- [方式二：使用 Docker 部署（進階使用者）](#方式二使用-docker-部署進階使用者)
-  - [使用 docker run 指令 -> network:host](#使用-docker-run-指令--networkhost)
-  - [使用 docker run 指令 -> network:bridge](#使用-docker-run-指令--networkbridge)
-  
+# 05 Cloudflare Tunnel
 
----
+**本章導覽** ｜ [步驟一：準備網域](#步驟一準備網域) ｜ [步驟二：建立 Tunnel](#步驟二建立-tunnel) ｜ [步驟三：設定公開網址](#步驟三設定公開網址) ｜ [步驟四：確認連線](#步驟四確認連線) ｜ [使用 Docker 執行](#使用-docker-執行) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 什麼是 Cloudflare Tunnel？
+希望團隊每天都能用 `https://ai.example.com` 開啟 Open WebUI 時，適合使用 **Cloudflare Tunnel**。Raspberry Pi 執行 `cloudflared` 程式，主動連到 Cloudflare，再由 Cloudflare 把訪客的連線轉送回來。
 
-Cloudflare Tunnel 是一種能夠安全地將您的內部服務連接到 Cloudflare 全球網路的工具，而無需對外暴露公開的 IP 位址。它透過在您的伺服器上運行的輕量級代理程式 `cloudflared`，建立一個僅限對外的安全連線，讓內外部流量可以雙向傳輸。
+![訪客連到 Cloudflare，再經由 Raspberry Pi 的 cloudflared 連到 Open WebUI](./images/cloudflare-flow.svg)
 
-### 核心觀念
+| 比較 | 在路由器開放埠號（Port Forwarding） | Cloudflare Tunnel |
+| --- | --- | --- |
+| 路由器（Router）設定 | 需要開放埠號 | 不需修改 |
+| 公開 IP | 需要，而且會被看到 | 不需要 |
+| HTTPS | 自己設定憑證 | 由 Cloudflare 提供 |
+| 登入保護 | 由服務自己負責 | 由服務自己負責，也能另外加上限制 |
 
-> **建立一個 Tunnel 通道，並在您的裝置上執行 `cloudflared` 程式來連接它。接著，設定一個公開的主機名稱 (例如 `app.yourdomain.com`)，並將其對應到您本機的服務 (例如 `http://localhost:8080`)。**
+> Tunnel 只負責安全地傳送資料，**不會自動限制誰能使用**。請先在區域網路建立 Open WebUI 的管理員帳號，再設定公開網址。
 
-![設定Cloudflare_Tunnel](./images/設定Cloudflare_Tunnel.png)
+## 步驟一：準備網域
 
-**Tunnel vs 傳統的 Port Forwarding**
+1. 依照[第 04 章](./cloudflare_dns_github_page.md#將網域交給-cloudflare)，將網域交給 Cloudflare。
+2. 確認 Cloudflare 顯示 **Active**。
+3. 在區域網路開啟 `http://<樹莓派IP>:8080`，確認 Open WebUI 正常。
 
-> [Tunnel vs 傳統的port Forwarding的關念圖](./images/tunnel_portForwarding.png)
+## 步驟二：建立 Tunnel
 
----
+1. 登入 [Cloudflare](https://dash.cloudflare.com/)，開啟 **Networking → Tunnels**。
+2. 按下 **Create Tunnel**。
+3. 輸入名稱，例如 `raspberry-pi`，再按下 **Create Tunnel**。
+4. 選擇作業系統與架構。Raspberry Pi OS 64 位元請選擇 **Debian** 與 **arm64**。
 
-## 快速開始
+接著選擇一種執行方式。
 
-### 前置需求
+| 方式 | 適合情況 | 接下來 |
+| --- | --- | --- |
+| 直接安裝 | 第一次練習，或 Open WebUI 使用主機網路 | 繼續下方步驟 |
+| Docker | 已熟悉 Docker，希望用設定檔管理 | [使用 Docker 執行](#使用-docker-執行) |
 
-在開始設定 Cloudflare Tunnel 之前，您需要：
-
-1. **一個個人網域**（可在 [GoDaddy](https://godaddy.com) 或其他註冊商購買）
-2. **Cloudflare 帳號**（免費版即可）
-3. **Raspberry Pi** 或已安裝 Docker 的伺服器
-4. **已運行的本機服務**（例如 Open WebUI、n8n 等）
-
-### 選擇部署方式
-
-根據您的使用情境選擇適合的部署方式：
-
-| 部署方式 | 適用對象 | 優點 |
-|---------|---------|------|
-| **Raspberry Pi OS** | 初學者、單一服務 | 設定簡單、易於理解 |
-| **Docker (docker run)** | 熟悉 Docker 的使用者 | 快速部署、易於管理 |
-| **Docker Compose** | 多服務管理、進階使用者 | 統一管理、配置清晰 |
-
-> 💡 **建議**：初學者先在 Raspberry Pi OS 上測試，熟悉流程後再使用 Docker 部署。
-
----
-
-## 方式一：在 Raspberry Pi OS 上設定（推薦初學者）
-
-### 步驟一：設定個人網域
-
-> **核心觀念**：一旦將網域的名稱伺服器 (Nameserver) 指向 Cloudflare，DNS 的管理權限即由 Cloudflare 接管，而非原註冊商（如 GoDaddy）。
-
-![網域管轄權的轉移](./images/網域管轄權的轉移.png)
-
-#### 1. 註冊網域並更新名稱伺服器
-
-1. **註冊網域**：於網域註冊商（如 [GoDaddy](https://godaddy.com)）申請一個個人網域。
-2. **新增網站至 Cloudflare**：
-   * 登入 [Cloudflare](https://cloudflare.com)
-   * 將您剛申請的網域新增為一個站點
-   * 進入該站點的 DNS 設定頁面
-   * Cloudflare 會提供兩組專屬的名稱伺服器 (Nameserver) 位址
-3. **更新名稱伺服器**：
-   * 回到 GoDaddy 的 DNS 管理頁面
-   * 找到「名稱伺服器 (Nameservers)」設定
-   * 將其從 GoDaddy 預設值更改為 Cloudflare 提供的那兩組位址
-
-#### 2. 驗證網域設定
-
-**圖形化介面 (GUI) 驗證**
-
-1. 登入 Cloudflare，檢查您網域專案的狀態是否顯示為 **`使用中 (Active)`**
-2. 導覽至專案內的 **`DNS > 記錄 (Records)`** 頁面，確認您有權限新增或編輯 DNS 記錄
-
-**命令列介面 (CLI) 驗證**
-
-若您的系統（如 Raspberry Pi）尚未安裝 DNS 查詢工具，請執行：
+5. 複製 Cloudflare 顯示的安裝指令，在 Raspberry Pi 依序執行。
+6. 確認服務正在執行。
 
 ```bash
-sudo apt update
-sudo apt install dnsutils
+sudo systemctl status cloudflared --no-pager
 ```
 
-接著，查詢您網域的 NS (Name Server) 記錄：
+**預期結果**：終端機顯示 `active (running)`，Cloudflare 的 Tunnel 狀態為 **Healthy**。
+
+> 安裝指令中 `eyJ` 開頭的長文字是權杖（Token）。取得它的人可以冒用你的 Tunnel，因此不可放入截圖或 GitHub。
+
+## 步驟三：設定公開網址
+
+1. 在 **Networking → Tunnels** 選擇剛才的 Tunnel。
+2. 開啟 **Routes**，按下 **Add route**。
+3. 選擇 **Published application**。
+4. 填入子網域 `ai`，並選擇自己的網域。
+5. 依下表填入 **Service URL**。
+6. 按下 **Add route**。Cloudflare 會自動建立 DNS 紀錄。
+
+| `cloudflared` 的執行方式 | Open WebUI 的啟動方式 | Service URL |
+| --- | --- | --- |
+| 直接安裝，或 Docker 主機網路 | 主機網路 | `http://localhost:8080` |
+| 直接安裝，或 Docker 主機網路 | `docker run -p 3000:8080` | `http://localhost:3000` |
+| Docker 橋接網路 | 兩者在同一個 Docker 網路 | `http://open-webui:8080` |
+
+> 子網域請使用英文、數字與連字號，例如 `open-webui`。不要使用底線，也不要使用 `ai.team` 這類多層名稱，免費憑證不包含多層子網域。
+
+Cloudflare 的畫面可能更新。找不到選項時，請參考[官方步驟](https://developers.cloudflare.com/tunnel/setup/)。
+
+## 步驟四：確認連線
+
+1. 關閉手機的 Wi-Fi，改用行動網路。
+2. 開啟 `https://ai.example.com`。
+3. 登入 Open WebUI 並傳送一則訊息。
+
+**預期結果**：瀏覽器沒有安全警告，並能正常取得回答。
+
+### 限制可以使用的人
+
+1. 在 Open WebUI 開啟 **管理員控制台 → 設定 → 驗證**。
+2. 關閉 **新註冊使用者**。
+3. 登出後重新開啟公開網址。
+
+**預期結果**：只能登入，無法建立新帳號。
+
+需要在登入頁前再加一層保護時，可使用 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/)，限制只有指定的電子郵件能開啟網站。
+
+## 使用 Docker 執行
+
+本單元的設定檔只執行 `cloudflared`，適合公開 Raspberry Pi 上已經啟動的服務。想同時部署 Open WebUI，請使用 [Docker Compose 部署單元](../Docker_compose快速部署open-webui/README.md)。
+
+```yaml
+name: cloudflare-tunnel
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    network_mode: host # 使用 Raspberry Pi 的網路，才能用 localhost 找到其他服務
+    command: tunnel run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TOKEN:?請先在 .env 填入 Cloudflare 權杖}
+```
+
+1. 已經直接安裝 `cloudflared` 時，先移除服務，避免重複執行。
 
 ```bash
-# 使用 nslookup
-nslookup -type=NS your-domain.com
-
-# 或使用 dig
-dig NS your-domain.com
+sudo cloudflared service uninstall
 ```
 
-如果回傳的結果是 Cloudflare 提供的那兩組伺服器位址，即代表設定正確。
+2. 從專案根目錄進入資料夾。
 
-![DNS解析流程圖](./images/DNS解析流程圖.png)
-
----
-
-### 步驟二：建立 Tunnel
-
-#### 1. 進入 Cloudflare Zero Trust 儀表板
-
-1. 在 Cloudflare 儀表板中，導覽至 **`Zero Trust`**
-2. 在左側選單中，選擇 **`網路 (Network) > 連接器`**
-3. 點擊 **`建立 Tunnel (Create a Tunnel)`**
-
-#### 2. 選擇通道類型
-
-* 通道類型選擇 **Cloudflared**
-
-  > Cloudflared 是 Cloudflare 提供的官方連接器，用來在本機與 Cloudflare 之間建立安全通道。
-
-#### 3. 為通道命名
-
-* 輸入通道名稱，例如：`web`、`app`、`n8n`
-* 此名稱僅用於管理與識別，不影響實際對外網址
-
-#### 4. 選擇執行環境
-
-* 依實際主機作業系統選擇，例如：**Debian**、**Ubuntu**、**Raspberry Pi OS**
-
-#### 5. 安裝 cloudflared 應用程式
-
-* 依照 Cloudflare 提供的指令，在終端機中下載並安裝 `cloudflared`
-* 安裝完成後，即可使用 `cloudflared` 指令
-
-#### 6. （建議）測試與服務安裝
-
-* 可先手動執行 Tunnel，確認可正常連線
-* 接著可將 `cloudflared` 安裝成系統服務（service），讓電腦或伺服器開機時自動啟動 Tunnel
-
-#### 7. 確認連線狀態
-
-* 回到 Dashboard 確認連線狀態
-* 若連線成功，下方 **Connectors** 區域會顯示該主機為 **已連線（Connected）**
-
-#### 8. 進入下一步
-
-* 確認無誤後，點選 **「下一步（Next）」**
-
----
-
-### 步驟三：整合 DNS
-
-此步驟的目的，是將自己的網域名稱（DNS）指向剛建立的 Tunnel。
-
-#### 1. 進入 DNS 整合設定
-
-* 進入 **整合 DNS（Route Tunnel / Publish Application）** 步驟
-
-#### 2. 選擇應用程式類型
-
-* 選擇 **為 Web 新增已發佈的應用程式路由**
-
-  > 代表透過 Tunnel，將外部網域的請求安全地轉送到內部服務。
-
-#### 3. 設定主機名稱（Hostname）
-
-* **子網域（Subdomain）**：例如 `www`、`app`、`n8n`
-* **網域（Domain）**：選擇已加入 Cloudflare 並由其管理 DNS 的網域
-* 組合後的對外網址例如：`app.example.com`
-
-#### 4. （選擇性）設定路徑（Path）
-
-* 若只想讓特定路徑走此 Tunnel，可設定如：`/api`
-* 若整個網站或服務都使用 Tunnel，可留空
-
-#### 5. 設定服務（Service）
-
-* **類型（Type）**：通常選擇 `HTTP` 或 `HTTPS`
-* **URL**：輸入內部服務位址，例如：
-  * `http://localhost:3000`
-  * `http://127.0.0.1:5678`
-
-#### 6. （進階）其他應用程式設定
-
-* 可依需求調整逾時、HTTP Host Header、TLS 等進階選項
-* 教學或初學情境可先維持預設值
-
-#### 7. 完成設定
-
-* 點選 **「完成設定（Finish）」**
-* Cloudflare 會自動建立對應的 DNS 紀錄，並將流量導向 Tunnel
-
----
-
-### 步驟四：驗證與檢查
-
-#### 驗證設定結果
-
-1. 在瀏覽器輸入設定的網域名稱
-2. 若內部服務畫面可正常顯示，表示：
-   * DNS 設定成功
-   * Tunnel 連線成功
-   * 本機服務運作正常
-
-![the_full_journey](./images/the_full_journey.png)
-
-#### 檢查連線狀態
-
-之後，您可以在 Cloudflare 的 Tunnel 設定頁面，透過 **通道名稱** 區塊的狀態來判斷連線是否成功：
-
-* 正常連線時會顯示 **`連線`**
-* 若中斷則會顯示 **`關閉`**
-
----
-
-## 方式二：使用 Docker 部署（進階使用者）
-
-本節說明如何在 Docker 環境中設定 Cloudflare Tunnel，適用於已使用 Docker 部署服務的場景。
-
-### 使用 docker run 指令 -> network:host
-
-#### 步驟一：部署 Open WebUI 容器
-
-首先，建立 Open WebUI 服務容器：
-
-```docker
-docker run -d \
-  --network=host \
-  -v open-webui:/app/backend/data \
-  -e OLLAMA_BASE_URL=http://127.0.0.1:11434 \
-  --name open-webui \
-  --restart always \
-  ghcr.io/open-webui/open-webui:main
+```bash
+cd tunnel
 ```
 
-#### 步驟二：部署 Cloudflare Tunnel 容器
+3. 複製設定範本。
 
-##### ⚠️ 重要提醒
-
-**請勿直接使用 Cloudflare 官方文件建議的 Docker 指令**，否則會出現連線問題。
-
-##### 為什麼會出錯？
-
-此指令缺少以下關鍵參數，會導致連線失敗：
-
-1. **缺少 `--network=host` 參數**
-   * 容器無法正常連線到本機服務（如 `localhost:3000`）
-   * Tunnel 無法將外部請求轉送到內部服務
-
-2. **缺少 `-d` 參數**
-   * 容器以前景模式執行，終端機關閉後容器也會停止
-   * 無法在背景持續運行
-
-##### ✅ 正確的 Docker 指令
-
-使用以下指令可確保 Tunnel 正常運作：
-
-```docker
-docker run -d \
-  --name cloudflared \
-  --network=host \
-  --restart unless-stopped \
-  cloudflare/cloudflared:latest \
-  tunnel run --token <TOKEN>
+```bash
+cp .env.example .env
 ```
 
-##### 指令參數說明
+4. 執行 `nano .env`，在 `CLOUDFLARE_TOKEN=` 後方貼上權杖。只貼 `eyJ` 開頭的文字，不要包含其他指令。
+5. 啟動服務。
 
-* `-d`：以後台模式（detached mode）執行容器
-* `--name cloudflared`：為容器命名，方便後續管理與操作
-* `--network=host`：使用主機網路模式，讓容器可以直接存取 `localhost` 服務
-* `--restart unless-stopped`：設定容器自動重啟策略，除非手動停止否則會自動重啟
-* `<TOKEN>`：請替換為您在 Cloudflare Dashboard 中取得的 Tunnel Token
-
-
-#### 步驟三：確認雲端Cloudflare Tunnel 已發佈的應用程式路由
-
-**服務設定為:http://localhost:8080**
-
-![](./images/pic1.png)
-
----
-
-### 使用 docker run 指令 -> network:bridge
-
-#### 步驟一：部署 Open WebUI 容器
-
-首先，建立 Open WebUI 服務容器：
-
-```docker
-docker run -d \
--p 3000:8080 \
--v open-webui:/app/backend/data \
--e OLLAMA_BASE_URL=http://pi4Robert0301:11434 \
---name open-webui \
---restart always \
-ghcr.io/open-webui/open-webui:main
+```bash
+docker compose up -d
 ```
 
-#### 步驟二：部署 Cloudflare Tunnel 容器
+6. 查看紀錄。
 
-
-##### ✅ 正確的 Docker 指令
-
-使用以下指令可確保 Tunnel 正常運作：
-
-```docker
-docker run -d \
-  --name cloudflared \
-  --network=host \
-  --restart unless-stopped \
-  cloudflare/cloudflared:latest \
-  tunnel run --token <TOKEN>
+```bash
+docker compose logs --tail 20
 ```
 
-##### 指令參數說明
+**預期結果**：出現 `Registered tunnel connection`，Cloudflare 的狀態為 **Healthy**。完成後，繼續[步驟三](#步驟三設定公開網址)。
 
-* `-d`：以後台模式（detached mode）執行容器
-* `--name cloudflared`：為容器命名，方便後續管理與操作
-* `--network=host`：使用主機網路模式，讓容器可以直接存取 `localhost` 服務
-* `--restart unless-stopped`：設定容器自動重啟策略，除非手動停止否則會自動重啟
-* `<TOKEN>`：請替換為您在 Cloudflare Dashboard 中取得的 Tunnel Token
+<details>
+<summary>為什麼不能直接使用 Cloudflare 顯示的 Docker 指令</summary>
 
+Cloudflare 提供的 `docker run` 指令適合快速測試，長期使用時有三個問題。
 
-#### 步驟三：確認雲端Cloudflare Tunnel 已發佈的應用程式路由
+- 沒有使用主機網路，容器（Container）內的 `localhost` 會指向容器自己，無法找到 Open WebUI。
+- 沒有在背景執行，關閉終端機後就會停止。
+- 沒有設定自動重新啟動，Raspberry Pi 重新開機後要手動執行。
 
-**服務設定為:http://localhost:3000**
+本單元的設定檔已處理這三個問題。
 
-![](./images/pic2.png)
+</details>
 
----
+[↑ 回到本章導覽](#05-cloudflare-tunnel)
 
+## 常見問題
 
+| 現象 | 處理方式 |
+| --- | --- |
+| `Error 1033` | `cloudflared` 沒有連線，檢查服務狀態與權杖 |
+| `502 Bad Gateway` | Tunnel 已連線，但找不到 Open WebUI。檢查 Service URL |
+| `Provided Tunnel token is not valid` | 重新複製完整權杖 |
+| Tunnel 一直無法連線 | 學校或公司可能限制對外的 7844 埠號，請詢問網路管理人員 |
+| 找不到網址 | 確認 DNS 有自動新增紀錄，並稍後再試 |
+| 權杖不小心公開 | 在 Tunnel 的 **Overview** 選擇 **Rotate token**，並中斷所有連線，再使用新權杖 |
 
+## 自我檢核
 
+- 關閉 Wi-Fi 的手機能開啟公開網址。
+- Raspberry Pi 重新開機後，Tunnel 會自動恢復。
+- 能從 `1033` 與 `502` 判斷問題在 Tunnel 或 Open WebUI。
+- 權杖沒有出現在 `git status` 顯示的檔案中。
+
+[⬅️ 04 網域與 Cloudflare DNS](./cloudflare_dns_github_page.md) ｜ [🏠 回總覽](./README.md)

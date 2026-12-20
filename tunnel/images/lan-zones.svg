@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 882 589"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>不同區域使用不同資源</title>
+  <desc>訪客只能連到網際網路，一般員工可以使用印表機與共用檔案，財務電腦才能使用財務檔案。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="441.04" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">不同區域使用不同資源</text>
+  <rect x="40" y="96" width="231.36" height="95" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="155.68" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">訪客的手機</text>
+  <text x="155.68" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">使用訪客 Wi-Fi</text>
+  <path d="M277.36 143.5 L319.36 143.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="325.36" y="96" width="231.36" height="95" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="441.04" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">防火牆規則</text>
+  <text x="441.04" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">只允許上網</text>
+  <path d="M562.72 143.5 L604.72 143.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="610.72" y="96" width="231.36" height="95" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="726.4" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">網際網路</text>
+  <text x="726.4" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">不能使用內部設備</text>
+  <rect x="40" y="275" width="231.36" height="95" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="155.68" y="315" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">一般員工</text>
+  <text x="155.68" y="349" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">公司網路</text>
+  <path d="M277.36 322.5 L319.36 322.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="325.36" y="275" width="231.36" height="95" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="441.04" y="315" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">防火牆規則</text>
+  <text x="441.04" y="349" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">允許共用設備</text>
+  <path d="M562.72 322.5 L604.72 322.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="610.72" y="275" width="231.36" height="95" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="726.4" y="315" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">印表機與共用檔案</text>
+  <text x="726.4" y="349" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">不能開啟財務資料</text>
+  <rect x="40" y="454" width="231.36" height="95" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="155.68" y="494" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">財務部電腦</text>
+  <text x="155.68" y="528" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">獨立的網路</text>
+  <path d="M277.36 501.5 L319.36 501.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="325.36" y="454" width="231.36" height="95" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="441.04" y="494" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">防火牆規則</text>
+  <text x="441.04" y="528" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">只允許財務部</text>
+  <path d="M562.72 501.5 L604.72 501.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="610.72" y="454" width="231.36" height="95" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="726.4" y="494" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">財務檔案</text>
+  <text x="726.4" y="528" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">其他區域無法連線</text>
+</svg>

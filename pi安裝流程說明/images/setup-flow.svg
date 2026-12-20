@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1186 262"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>安裝 Raspberry Pi 的四個步驟</title>
+  <desc>用電腦將系統寫入記憶卡，插入 Raspberry Pi 開機，再從電腦用 SSH 連線，最後更新系統。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="593" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">安裝 Raspberry Pi 的四個步驟</text>
+  <rect x="40" y="96" width="236" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="158" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">寫入記憶卡</text>
+  <text x="158" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">用電腦安裝系統</text>
+  <text x="158" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">預先設定帳號</text>
+  <path d="M282 159 L324 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="330" y="96" width="236" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="448" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">第一次開機</text>
+  <text x="448" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">插入記憶卡</text>
+  <text x="448" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">接上電源</text>
+  <path d="M572 159 L614 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="620" y="96" width="236" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="738" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">SSH 連線</text>
+  <text x="738" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">用自己的電腦</text>
+  <text x="738" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">操作 Raspberry Pi</text>
+  <path d="M862 159 L904 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="910" y="96" width="236" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="1028" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">更新與設定</text>
+  <text x="1028" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">更新系統</text>
+  <text x="1028" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">確認硬體狀態</text>
+</svg>

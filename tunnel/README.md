@@ -17,7 +17,7 @@
 
 ## 先備知識與環境需求
 
-- 能[使用 SSH 登入 Raspberry Pi](../pi安裝流程說明/README.md)。
+- 能[使用 SSH 登入 Raspberry Pi](../pi安裝流程說明/02_開機與SSH連線.md)。
 - 認識[常用的 Linux 指令](../Linux指令操作說明/README.md)。
 - 練習公開 Open WebUI 時，已能在區域網路開啟 `http://<樹莓派IP>:8080`。
 

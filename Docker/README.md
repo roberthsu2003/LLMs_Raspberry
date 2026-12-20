@@ -20,7 +20,7 @@
 
 - 使用 **64 位元** 的 Raspberry Pi OS，建議 Raspberry Pi 4 或 5，記憶體 4 GB 以上。
 - 至少保留 10 GB 儲存空間。
-- 能[使用 SSH 登入](../pi安裝流程說明/README.md)並輸入[常用的 Linux 指令](../Linux指令操作說明/README.md)。
+- 能[使用 SSH 登入](../pi安裝流程說明/02_開機與SSH連線.md)並輸入[常用的 Linux 指令](../Linux指令操作說明/README.md)。
 
 > Docker 新版本已不再支援 32 位元的 Raspberry Pi OS。請先執行 `uname -m`，確認顯示 `aarch64`。
 

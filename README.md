@@ -1,119 +1,94 @@
-# 從零開始：在 Raspberry Pi 上打造您的本地端 LLM 應用
+# 在 Raspberry Pi 上打造本地端 AI 助理
 
-**一份涵蓋從硬體選購、Linux 基礎到 AI 模型部署的完整實戰指南**
----
+從選購硬體開始，一步步在 **Raspberry Pi** 上安裝 **Ollama** 與 **Open WebUI**，完成一套可用瀏覽器操作的 **大型語言模型（LLM）** 服務，再依需求加上遠端連線與自訂功能。
 
-## 🎯 專案目標
-本專案旨在提供一份從無到有的完整教學，引導開發者與技術愛好者，如何在資源有限的 Raspberry Pi 平台上，成功部署並運行自己的大型語言模型（LLM），並透過網頁介面（OpenWebUI）進行互動。
+**快速導覽** ｜ [開始之前](#開始之前) ｜ [建議學習順序](#建議學習順序) ｜ [擴充 Open WebUI](#擴充-open-webui) ｜ [遠端連線](#遠端連線) ｜ [Docker 教材](#docker-教材) ｜ [進階應用](#進階應用)
 
-## ✨ 核心功能
-- **🧠 本地端 LLM**：在您的 Raspberry Pi 上運行 Ollama，支援多種開源模型。
-- **🌐 網頁使用者介面**：透過 Docker 部署 OpenWebUI，提供直觀的聊天與管理介面。
-- **☁️ 遠端安全存取**：整合 SSH、Cloudflare Tunnel 等多種方案，讓您隨時隨地連線操作。
-- **🔧 高度客製化**：提供前端開發、檔案伺服器等進階應用的配置指南。
+![從準備硬體到擴充功能的六個學習階段](./resources/diagrams/learning-path.svg)
 
----
+## 開始之前
 
-## 🚀 安裝與部署路徑
-請依照以下步驟循序漸進，打造您的專屬 AI 助理。
+| 項目 | 建議規格 | 說明 |
+| --- | --- | --- |
+| 主機板 | Raspberry Pi 5 | 本教材以此機型為準 |
+| 記憶體 | 8 GB 或 16 GB | 8 GB 適合日常學習與小型模型，想執行較大的模型請選 16 GB |
+| 作業系統 | PiOS（64-bit） | 請使用最新的 64 位元映像檔 |
 
-### 零、前置準備：硬體與系統需求
-在開始之前，請確保您已具備推薦的硬體與作業系統。
+> 模型越大，需要的記憶體越多，回答也越慢。名稱結尾是 `-cloud` 的 Ollama 模型在雲端執行，對話內容會離開你的 Raspberry Pi。處理私人資料時，請改用已下載到本機的模型。
 
-| 項目 | 推薦規格 |
-|------|----------|
-| 主板 | **Raspberry Pi 5** |
-| 記憶體 | 8 GB / 16 GB <br>※ **8 GB** 為日常開發的平衡選擇 <br>※ **16 GB** 建議用於大型 LLM 生成式應用 |
-| 作業系統 | **PiOS (64-bit)** |
+## 建議學習順序
 
-> 建議使用最新的 64 位元映像檔，以確保對大容量記憶體的完整支援。
+第一次接觸的讀者請依序完成。每個階段確認成果後，再進入下一階段。
 
-### 基礎設定：安裝 Raspberry Pi
-首先，完成 Raspberry Pi 的初始安裝與基礎設定。
-> 📚 **詳細指南**：[Raspberry Pi 安裝流程說明](./pi安裝流程說明/README.md)
+| 階段 | 教材 | 完成後的成果 |
+| --- | --- | --- |
+| 1 | [安裝 Raspberry Pi](./pi安裝流程說明/README.md) | 可開機，並能從自己的電腦連線 |
+| 2 | [Linux 指令操作](./Linux指令操作說明/README.md) | 能管理檔案、權限與系統服務 |
+| 3 | [安裝 Docker](./Docker/raspberry安裝docker.md) | 可以執行容器 |
+| 4 | [安裝 Ollama](./ollama安裝流程說明/README.md) | 可以在終端機與模型對話 |
+| 5 | 安裝 Open WebUI（下方兩種方式擇一） | 可以用瀏覽器與模型對話 |
+| 6 | [Open WebUI 操作說明](./OpenWebUI/OpenWebUI操作說明.md) | 能調整語言、提示詞與常用設定 |
 
-- **透過 SSH 連線時，中文輸入變亂碼？**
-  > 參考解決方案：[透過 SSH 連線，輸入中文會有亂碼的解決方法](./透過ssh連線-輸入中文會有亂碼的解決方法.md)
+**安裝 Open WebUI 的兩種方式**
 
+- [使用 `docker run`](./OpenWebUI/OpenWebUI簡易安裝流程說明.md)：一行指令啟動，適合第一次安裝。
+- [使用 Docker Compose](./Docker_compose快速部署open-webui/README.md)：把設定寫成檔案，適合長期使用，或同時啟動其他服務。
 
----
+> 透過 SSH 連線時中文變成亂碼，請參考[中文亂碼的解決方法](./透過ssh連線-輸入中文會有亂碼的解決方法.md)。
 
-### 基礎操作：熟悉 Linux 指令
-掌握 Linux 的基本操作是管理伺服器的必備技能。本章節將帶您熟悉常用指令。
-> Warp:AI終端機  
-> 📚 **詳細指南**：[Linux 指令操作說明](./Linux指令操作說明)
+## 擴充 Open WebUI
 
----
+### 不寫程式的功能
 
-### 核心服務：部署 LLM 模型與 Open-WebUI
-這是整個專案的核心。我們將安裝 Ollama 來運行語言模型，並透過 Docker 部署 OpenWebUI 作為操作介面。
+| 教材 | 用途 |
+| --- | --- |
+| [模型連線與操作](./OpenWebUI/模型操作/README.md) | 連接 Ollama 並管理模型 |
+| [遊樂場](./OpenWebUI/遊樂場.md) | 比較模型能力與提示詞效果 |
+| [檢索增強生成（RAG）](./OpenWebUI/檢索增強生成_RAG.md) | 讓模型依據你的文件回答 |
+| [跨語言的嵌入模型](./OpenWebUI/跨語言的embedding模型.md) | 用中文查詢英文文件 |
 
-1.  **安裝 Docker**：OpenWebUI 推薦使用 Docker 部署。
+### 需要 Python 的功能
 
-    > 📚 **詳細指南**：[Docker 安裝流程說明](./Docker/raspberry安裝docker.md)
+先看你想解決的問題，再選擇擴充方式。
 
-2.  **安裝 Ollama**：作為本地端 LLM 的運行框架。
+| 想做的事 | 擴充方式 | 設定位置 |
+| --- | --- | --- |
+| 修改每次對話的內容、加按鈕，或新增自訂模型 | [函式（Functions）](./OpenWebUI/Functions/README.md) | 管理員控制台 → 函式 |
+| 讓模型自行決定何時查資料或執行動作 | [工具（Tools）](./OpenWebUI/工具.md) | 工作區 → 工具 |
+| 教模型依固定方法完成某類工作 | [技能（Skills）](./OpenWebUI/技能/README.md) | 工作區 → 技能 |
+| 用標準協定連接外部工具與資料 | [模型上下文協定（MCP）](./OpenWebUI/mcp/README.md) | 設定 → 外掛功能 |
+| 把多個步驟串成固定流程，或搬移舊版 Pipelines | [流程設計（Pipeline）](./OpenWebUI/pipeline/README.md) | 管理員控制台 → 函式 |
 
-    > 📚 **詳細指南**：[Ollama 安裝流程說明](./ollama安裝流程說明/README.md)
+> 不同版本的選單名稱可能略有差異，請以畫面顯示為準。
 
-3.  **安裝 OpenWebUI**：安裝並設定網頁使用者介面。
-    > 📚 **OpenWebUI(docker run)安裝流程**：[OpenWebUI簡易安裝流程](./OpenWebUI/OpenWebUI簡易安裝流程說明.md)   
-    > 📚 **OpenWebUI(docker compose)**：[OpenWebUI詳細安裝流程](./Docker_compose快速部署open-webui/README.md)  
-    > 📚 **OpenWebUI操作說明**：[OpenWebUI操作說明](./OpenWebUI/OpenWebUI操作說明.md)      
+## 遠端連線
 
-4. **OpenWebUI進階功能-需寫程式**
+可依用途選擇連線方式，完整說明請看[遠端連線總覽](./tunnel/README.md)。
 
-    > 📚 **OpenWebUI`Functions`| 管理員控制台->函式**：[Functions](./OpenWebUI/Functions/README.md)  
-    > 📚 **OpenWebUI`工具(tools)`| 工作區->工具**：[工具](./OpenWebUI/工具.md)   
-    > 📚 **OpenWebUI`技能(skills)`| 工作區->技能**：[技能](./OpenWebUI/技能/README.md)   
-    > 📚 **OpenWebUI`MCP`| 工作區->設定->外部工具**：[MCP](./OpenWebUI/mcp)   
-    > 📚 **OpenWebUI`pipeline`| 工作區->設定->pipeline**：[pipeline](./OpenWebUI/pipeline)  
-    
+| 方式 | 適合情境 | 特點 |
+| --- | --- | --- |
+| [區域網路](./tunnel/local_network.md) | 在家中或教室內連線 | 不需對外公開 |
+| [SSH Tunnel](./tunnel/ssh_tunnel.md) | 自己管理主機或開發測試 | 連線加密，不需公開網頁服務 |
+| [Ngrok](./tunnel/ngrok_tunnel.md) | 暫時分享測試成果 | 快速取得公開網址 |
+| [Cloudflare Tunnel](./tunnel/cloudflare_tunnel.md) | 長期對外提供服務 | 可使用自己的網域，不需在路由器開放連接埠 |
 
----
+使用 Cloudflare Tunnel 前，請先完成[網域與 Cloudflare DNS 設定](./tunnel/cloudflare_dns_github_page.md)。
 
+> 服務公開後，任何人都能開啟登入頁。請先設定高強度密碼，並關閉不需要的註冊功能。
 
-### 遠端連線：隨時隨地存取您的 Pi
-Tunnel的主要用途是建立加密通道，保護資料傳輸並突破防火牆限制，讓無法直接存取的服務變得可達。
-| 連線方案 | 使用場景 | 特點 |
-| :--- | :--- | :--- |
-| **SSH Tunnel** | 安全的本機端口轉發 | 加密、穩定，適合開發與管理 |
-| **Ngrok** | 臨時外部網路測試 | 快速產生公開網址，適合臨時分享與測試 |
-| **Tailscale** | 虛擬區域網路 | 簡易組建跨裝置的私人網路，適合多裝置協作 |
-| **Cloudflare Tunnel**| 正式上線的遠端連線 | 提供 DDoS 防護、自訂域名與高穩定性 |
+## Docker 教材
 
-> 📚 **SSH Tunnel**：[SSH Tunnel](./tunnel/ssh_tunnel.md)  
-> 📚 **Ngrok Tunnel**：[Ngrok Tunnel](./tunnel/ngrok_tunnel.md)
-> 
-> -------------------------------------------------------------  
-> 📚 **GoDaddy 域名 + Cloudflare DNS** [設定和應用說明](./tunnel/cloudflare_dns_github_page.md)   
-> 📚 **cloudflare Tunnel**：[cloudflare Tunnel](./tunnel/cloudflare_tunnel.md)  
+| 教材 | 內容 |
+| --- | --- |
+| [容器化基礎與 n8n 部署準備](./Docker/Docker容器化基礎與n8n部署準備.md) | 認識映像檔、容器與主機的關係 |
+| [Docker 常用指令](./Docker/Docker常用的指令.md) | 依用途查詢指令 |
+| [`docker run` 詳解](./Docker/Docker_Run.md) | 認識啟動容器的常用參數 |
+| [Docker Hub](./Docker/Docker_Hub介紹.md) | 搜尋、下載與上傳映像檔 |
+| [撰寫 Dockerfile](./Docker/DockerFile說明.md) | 把自己的程式製作成映像檔 |
+| [Docker Compose](./Docker/DockerCompose.md) | 用一個檔案管理多個容器 |
+| [Docker Volume](./Docker/DockerVolume.md) | 重建容器後仍保留資料 |
 
----
+## 進階應用
 
-### 掌握 Docker
-
--   [**樹莓派安裝 Docker**](./Docker/raspberry安裝docker.md) - 一份在 Raspberry Pi 上安裝與設定 Docker 的完整指南，包含前置準備、安裝步驟與驗證。
--   [**Docker容器化基礎與n8n部署準備**](./Docker/Docker容器化基礎與n8n部署準備.md) - 一窺Docker容器的全貌
--   [**Docker 常用指令**](./Docker/Docker常用的指令.md) - 一份 Docker 常用指令的速查表，分類整理了容器、映像檔、系統管理等常用操作。
--   [**Docker Run 指令詳解**](./Docker/Docker_Run.md) - 深入解析 `docker run` 的用法與常用參數，掌握啟動容器的各種技巧。
--   [**撰寫 Dockerfile**](./Docker/DockerFile說明.md) - 學習如何撰寫 Dockerfile，將應用程式打包成標準化、可重現的 Docker 映像檔。
--   [**Docker Compose 入門**](./Docker/DockerCompose.md) - 介紹如何使用 Docker Compose 來定義和管理多容器應用程式，簡化開發與部署流程。
--   [**Docker Volume 管理**](./Docker/DockerVolume.md) - 探討 Docker 的資料持久化機制，學習如何使用 Volume 來安全地保存容器資料。
-
----
-
-### 進階應用 
-完成核心部署後，您可以依照需求擴充更多功能。
-
-- **File Server 檔案伺服器**
-  > 將您的 Raspberry Pi 變成一台檔案伺服器，支援 SFTP、WebDAV 等多種協定。
-  > 📚 **詳細指南**：[File Server 安裝流程說明](./file_server安裝流程說明/README.md)
-
-- **前端開發環境配置nginx伺服器**
-  > 說明如何配置一個現代化的前端開發環境（Vite + React + TypeScript），以便未來打造客製化介面。
-  > 📚 **詳細指南**：[前端開發環境配置](./前端開發環境配置/README.md)
-
-- **後端應用程式wsgi伺服器**
-
-
+- [檔案伺服器](./file_server安裝流程說明/README.md)：讓其他裝置存取 Raspberry Pi 上的檔案。
+- [前端開發環境](./前端開發環境配置/README.md)：建立 JavaScript、TypeScript 與 React 專案，並部署到 Raspberry Pi。

@@ -1,1 +1,8 @@
 node_modules
+
+# 金鑰與本機開發環境
+.env
+.venv/
+__pycache__/
+open-webui-backup.tar.gz
+ngrok-policy.yml

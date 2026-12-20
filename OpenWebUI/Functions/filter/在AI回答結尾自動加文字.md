@@ -1,25 +1,44 @@
-# 最簡單的Filter範例
+[課程總覽](../../../README.md) › [Functions 總覽](../README.md) › [過濾器](../04_過濾器Filter.md) › 在回答結尾加上聲明
 
-**目標**：讓所有 AI 回答的結尾都自動加上一句固定文字。
+# 在回答結尾加上聲明
 
-## class Filter 是固定名稱（不能改）
+公司規定 AI 產生的內容都要清楚標示。這個 **過濾器（Filter）** 會在每則回答的結尾加上 `（以上回答由 AI 產生）`。
 
-這是 **Open WebUI 的規定**，不是 Python 的語法規則。  
-類別名稱必須是 `Filter`，Open WebUI 才會辨識。
+## 步驟
 
+1. 新增函式，名稱填入 `回答聲明`。
+2. 貼上下方程式碼並儲存。
+3. 啟用函式，並[指派給一個測試模型](../02_安裝啟用與指派.md#依類型指派)。
+4. 送出任一問題，等待回答完成。
 
 ```python
-class Filter:
+"""
+title: 回答聲明
+author: 教學用
+version: 1.0
+"""
 
-    def outlet(self, messages):
-        if messages and messages[-1]["role"] == "assistant":
+
+class Filter:
+    def outlet(self, body: dict) -> dict:
+        messages = body.get("messages", [])
+        if messages and messages[-1].get("role") == "assistant":
             messages[-1]["content"] += "\n\n（以上回答由 AI 產生）"
-        return messages
+        return body
 ```
 
-### 重點
+**預期結果**：回答結束後，結尾出現聲明。
 
-- ❗ **AI 不會知道**這句話是 Filter 加上的  
-- ❗ 模型會「以為」自己本來就是這樣回答  
-- ❗ 這是**系統層級的控制**，不是透過 prompt 告訴 AI 的  
+## 讀懂程式
 
+- `outlet` 在模型回答完成後執行，所以聲明會最後才出現。
+- `role == "assistant"` 確認最後一則是 AI 的回答，避免改到使用者的訊息。
+- `\n\n` 代表換行，讓聲明獨立成一段。
+
+這段文字由程式加上，不是靠提示詞要求模型，因此不會漏寫。修改後的文字會留在對話紀錄，下次提問時模型也會看到。
+
+## 自己改改看
+
+把聲明改成 `（內容僅供參考，請以公司公告為準）`，再送出新問題確認結果。
+
+[⬅️ 最簡單的結構](./最簡單Filter結構.md) ｜ [🏠 回總覽](../README.md) ｜ [在回答結尾加上「天天開心」 ➔](./在回答結尾加天天開心.md)

@@ -1,149 +1,113 @@
-# Action 進階教學 1：實作 Base64 檔案導出 (以 Word 為例)
+[課程總覽](../../../README.md) › [Functions 總覽](../README.md) › [動作按鈕](../05_動作按鈕Action.md) › 匯出 Word
 
-> **適用情境**：將大語言模型（如 Gemma4 等）分析或生成的結果，一鍵導出為 Word 格式檔案並觸發下載。  
-> **核心技術**：Base64 檔案編碼、Data URI 協定、修改訊息本文回傳下載連結。
+# 匯出 Word
 
----
+業務同事請 AI 寫好客戶回覆，接著想存成 Word 交給主管修改。這個 **動作按鈕（Action）** 會把最後一則 AI 回答製作成 `.docx`，並直接下載到電腦。
 
-## 🎯 學習目標
+## 步驟
 
-本教學旨在引導您於 Open WebUI 的 Action Function 中，利用 **Base64 Data URI** 技巧實作純前端的檔案下載功能，無須仰賴伺服器存取外部檔案系統。
-
-**常見應用場景**：
-- 快速將單次且冗長的聊天紀錄或對話保存為 Word 文檔 (`.docx`)。
-
----
-
-## 💡 核心原理與機制
-
-### 1. 運作流程
-```text
-[1] 使用者點擊對話下方的 Action 按鈕
- └→ [2] 觸發後端 Action Function 執行 Python 邏輯
-     └→ [3] 將目標內容寫入記憶體緩衝區 (BytesIO) 並轉換為檔案格式
-         └→ [4] 將二進制檔案 (bytes) 編碼為 Base64 字串
-             └→ [5] 組合 Data URI 並附加至最後一則對話的底端
-                 └→ [6] 使用者點選對話下方的連結即可觸發下載
-```
-
-### 2. Base64 Data URI 語法結構
-透過標準 HTML 支援的 Data URI，我們可以把整個檔案內容塞進網址列中：
-```html
-<a href="data:[MIME_TYPE];base64,[BASE64_STRING]" download="[FILENAME]">
-    點此下載檔案
-</a>
-```
-
-**常見的 MIME 類型對照表**：
-
-| 檔案格式 | MIME 類型 (MIME Type) |
-|---------|---------|
-| **Word** (`.docx`) | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` |
-| **Excel** (`.xlsx`) | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` |
-| **PDF** (`.pdf`) | `application/pdf` |
-| **JSON** (`.json`) | `application/json` |
-| **純文字** (`.txt`) | `text/plain` |
-
----
-
-## 📝 導出為 Word 檔案 (基礎實作)
-
-此方案擷取對話中的最後一次 Assistant (AI) 回應，將其包裝為 `.docx` 格式後提供下載。
-
-### 完整程式碼
+1. 新增函式，名稱填入 `匯出 Word`。
+2. 貼上下方程式碼並儲存。
+3. 啟用函式，並[指派給一個測試模型](../02_安裝啟用與指派.md#依類型指派)。
+4. 取得一則回答後，點選訊息下方的按鈕。
 
 ```python
 """
-title: 導出為 Word
-author: 您的姓名
-version: 1.0
-description: 將聊天內容導出為 Word 檔案，支援一鍵下載。
+title: 匯出 Word
+author: 教學用
+version: 2.0
+description: 將最後一則 AI 回答下載成 Word 檔案
 requirements: python-docx
 """
 
 import base64
-from io import BytesIO
-from typing import Optional
+import json
 from datetime import datetime
+from io import BytesIO
 
 from docx import Document
 
-class Action:
-    def __init__(self):
-        self.type = "action"
-        self.id = "export_to_word"
-        self.name = "📝 導出為 Word"
+MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
-    async def action(
-        self, body: dict, __user__: Optional[dict] = None, __event_emitter__=None
-    ) -> Optional[dict]:
-        """
-        將最後的聊天回應導出為 Word 檔案。
-        """
-        
-        messages = body.get("messages", [])
-        last_response_idx = -1
-        
-        for i, msg in enumerate(reversed(messages)):
-            if msg.get("role") == "assistant":
-                last_response_idx = len(messages) - 1 - i
-                break
-        
-        if last_response_idx == -1:
-            return body
-            
-        last_response = messages[last_response_idx].get("content", "")
-        
-        # [步驟 2] 建立 Word 文件與排版
-        doc = Document()
-        doc.add_heading("AI 助手回應記錄", level=1)
-        
-        user_name = __user__.get('name', 'Anonymous') if __user__ else 'Anonymous'
-        doc.add_paragraph(f"使用者: {user_name}")
-        doc.add_paragraph(f"導出時間: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        doc.add_paragraph("─" * 50)
-        
-        doc.add_heading("AI 回應內容", level=2)
-        doc.add_paragraph(last_response)
-        
-        # [步驟 3] 輸出至記憶體緩衝區
+
+def build_download_js(data: bytes, filename: str, mime_type: str) -> str:
+    """產生讓瀏覽器下載檔案的 JavaScript"""
+    encoded = base64.b64encode(data).decode("ascii")
+    return f"""
+        const bytes = Uint8Array.from(atob({json.dumps(encoded)}), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], {{ type: {json.dumps(mime_type)} }}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = {json.dumps(filename)};
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        return true;
+    """
+
+
+class Action:
+    async def action(self, body: dict, __user__=None, __event_call__=None) -> None:
+        # 1. 從後往前找最後一則 AI 回答
+        answer = next(
+            (m.get("content", "") for m in reversed(body.get("messages", []))
+             if m.get("role") == "assistant"),
+            "",
+        )
+        if not answer or not __event_call__:
+            return
+
+        # 2. 建立 Word 文件
+        now = datetime.now()
+        document = Document()
+        document.add_heading("AI 回答紀錄", level=1)
+        document.add_paragraph(f"使用者：{(__user__ or {}).get('name', '未提供')}")
+        document.add_paragraph(f"匯出時間：{now:%Y-%m-%d %H:%M:%S}")
+        document.add_paragraph(answer)
+
+        # 3. 存進記憶體，不在伺服器留下檔案
         buffer = BytesIO()
-        doc.save(buffer)
-        buffer.seek(0)
-        
-        # [步驟 4] 編碼為 Base64
-        file_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
-        
-        # [步驟 5] 組合 Data URI 並附加至訊息末端
-        mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        data_uri = f"data:{mime_type};base64,{file_base64}"
-        
-        # 將連結以 Markdown 格式塞入目前的對話紀錄中，OpenWebUI 會自動將 Markdown 連結加上 target="_blank" 以在新分頁開啟/下載
-        messages[last_response_idx]["content"] += f"\n\n---\n✅ **Word 檔案已生成**：\n\n[📥 點擊此處立即下載 (.docx)]({data_uri})"
-        
-        # 回傳變更後的 body 讓前端更新畫面
-        return body
+        document.save(buffer)
+
+        # 4. 請瀏覽器下載
+        filename = f"AI回答_{now:%Y%m%d_%H%M%S}.docx"
+        await __event_call__(
+            {
+                "type": "execute",
+                "data": {"code": build_download_js(buffer.getvalue(), filename, MIME_TYPE)},
+            }
+        )
 ```
 
----
+**預期結果**：瀏覽器下載 `AI回答_日期_時間.docx`。開啟後可看到使用者、匯出時間與回答內容。
 
-## 🔧 技術細節與常見問題
+## 執行流程
 
-### 1. 為什麼直接加進 `content` 中？
-因為目前 Open WebUI 的 Action 按鈕在架構上預設只接收純 JSON 回傳，並不完全支援 SSE 串流 (也就是 `__event_emitter__`) 或網頁物件 (`HTMLResponse`)，如果強行使用，會導致前端拋出 JSON 解析錯誤 (`not valid JSON`)。因此將超連結附加在對話內容中並回傳 `body` 是最穩定相容的做法。但請注意：這會使得 Base64 成為對話紀錄的一部份，可能導致對話的上下文 (Context Window) 長度增加。
+![從對話取出回答、製作 Word 並由瀏覽器下載的流程](../images/word-export.svg)
 
-### 2. Base64 機制的優勢與限制
-- **優勢**：安全且優雅。檔案在記憶體中生成後直達瀏覽器，**不留痕跡於伺服器硬碟**，避免硬碟佔用與權限存取風險。
-- **限制**：檔案體積。Base64 編碼會導致傳輸體積暴增約 **33%**，且瀏覽器位址列處理 Data URI 約有 100MB 上下的硬性上限。故僅適合用於文書處理或中小型數據傳輸。
+## 讀懂程式
 
-### 3. 常見錯誤排除
-- **按鈕為何沒有出現？**
-  請確認此 Action 已於管理後台啟用，並已指派至當前的工作區自訂模型（Workspace → Models → Actions）。
-- **下載的檔案打不開 / 提示毀損？**
-  請檢查 `buffer.seek(0)` 是否有在編碼前正確執行；並且確認 MIME Type 與副檔名是否確實對齊。
-- **為何少了套件錯誤 (ModuleNotFoundError)？**
-  請確保標頭區塊宣告了 `requirements: python-docx` 等依賴套件，使系統能在啟動此 Function 時自動呼叫 pip 裝填環境。
+- `Document()` 建立空白的 Word 文件，`add_paragraph()` 加入段落。想改變文件內容，修改這幾行即可。
+- `BytesIO()` 是記憶體中的暫存空間，伺服器不會留下檔案。
+- `build_download_js()` 可直接沿用。它把檔案轉成 **Base64 編碼**，交給瀏覽器還原並下載。
+- `execute` 事件會在使用者的瀏覽器執行 JavaScript。
 
----
- 
-**🎓 最終建議**：您可以搭配使用 `__event_emitter__` 實現載入動畫（請參見【[基礎 Action 範例](./基礎Action範例.md)】），提升檔案建立過程中的互動體驗。
+> 只執行自己寫的 JavaScript。不要把對話內容直接拼進 `code`，本範例以 `json.dumps()` 處理檔名與資料，避免內容被當成程式執行。
+
+<details>
+<summary>為什麼不在對話中放下載連結</summary>
+
+舊版做法會把整個檔案寫成 `data:` 連結，放進訊息。新版 Open WebUI 基於安全考量不再開啟這類連結，點選後沒有反應。檔案內容留在對話裡，也會佔用模型能讀取的長度。
+
+</details>
+
+## 常見問題
+
+| 現象 | 處理方式 |
+| --- | --- |
+| 沒有下載 | 檢查瀏覽器是否封鎖此網站的自動下載 |
+| 出現 `ModuleNotFoundError` | 確認 `requirements` 寫的是 `python-docx`，不是 `docx` |
+| Word 出現 `**` 等符號 | 本範例保留原始文字，沒有轉換 Markdown 格式 |
+
+[⬅️ 生成 QR Code](./生成QRCode.md) ｜ [🏠 回總覽](../README.md) ｜ [匯出 Excel ➔](./導出為Excel檔.md)

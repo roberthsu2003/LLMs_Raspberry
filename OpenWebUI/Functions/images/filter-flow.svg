@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 996 262"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>過濾器（Filter）的處理流程</title>
+  <desc>使用者的提問經 inlet 處理後送進模型，模型的回答再經 outlet 處理後成為最後結果。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="498" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">過濾器（Filter）的處理流程</text>
+  <rect x="40" y="96" width="140" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="110" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">提問</text>
+  <text x="110" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">使用者輸入</text>
+  <path d="M186 159 L228 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="234" y="96" width="140" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="304" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">inlet</text>
+  <text x="304" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">送進模型前</text>
+  <text x="304" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">修改提問</text>
+  <path d="M380 159 L422 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="428" y="96" width="140" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="498" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">模型</text>
+  <text x="498" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">產生回答</text>
+  <path d="M574 159 L616 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="622" y="96" width="140" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="692" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">outlet</text>
+  <text x="692" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">回答完成後</text>
+  <text x="692" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">修改回答</text>
+  <path d="M768 159 L810 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="816" y="96" width="140" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="886" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">最後結果</text>
+  <text x="886" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">顯示在畫面</text>
+</svg>

@@ -1,386 +1,231 @@
-# Filter 的測試與 Debug 指南
+[課程總覽](../../../README.md) › [Functions 總覽](../README.md) › [過濾器](../04_過濾器Filter.md) › 測試與除錯
 
-本文件說明如何使用 **uv 虛擬環境** 進行 Filter 的本地開發、除錯與測試，以及如何安裝額外的 Python 套件。
+# 過濾器的測試與除錯
 
----
+直接在 Open WebUI 修改 **過濾器（Filter）**，每次都要儲存、提問再看結果。先在自己的電腦用測試資料執行，能更快找到錯誤。
 
-## 📋 目錄
+**本章導覽** ｜ [建立環境](#建立環境) ｜ [直接測試](#直接測試) ｜ [自動測試](#自動測試) ｜ [查看執行過程](#查看執行過程) ｜ [安裝額外套件](#安裝額外套件) ｜ [常見問題](#常見問題)
 
-- [為什麼要用虛擬環境開發？](#為什麼要用虛擬環境開發)
-- [使用 uv 建立開發環境](#使用-uv-建立開發環境)
-- [安裝額外套件](#安裝額外套件)
-- [Debug 方式](#debug-方式)
-- [測試方式](#測試方式)
-- [常見問題](#常見問題)
+## 建立環境
 
----
+**虛擬環境（Virtual Environment）** 能把這次練習的套件與電腦上的其他專案分開。以下使用 `uv` 管理。
 
-## 為什麼要用虛擬環境開發？
+1. 安裝 `uv`。
 
-| 項目 | 虛擬環境（本地） | 透過 Open WebUI 介面 |
-|------|------------------|----------------------|
-| **Debug** | 可用 `pdb`、`breakpoint()`、IDE 中斷點 | 僅能看 log |
-| **修改程式** | 改完直接重跑 | 需重新匯入或重啟服務 |
-| **安裝依賴** | `uv pip install` 即可 | 依賴 `requirements` 或手動安裝 |
-| **迭代速度** | 快 | 較慢 |
+   macOS 或 Linux：
 
-**建議流程：** 先用 uv 虛擬環境開發、debug、單元測試，確認沒問題後再匯入至 Open WebUI 或部署。
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
 
----
+   Windows PowerShell：
 
-## 使用 uv 建立開發環境
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
 
-### 前置需求
+2. 查詢 Open WebUI 使用的 Python 版本。
 
-- **Python 3.11**（Open WebUI 官方支援版本）
-- `uv` 套件管理工具
+   ```bash
+   docker exec open-webui python --version
+   ```
 
-### 步驟 1：安裝 uv
+3. 建立練習資料夾與虛擬環境。把 `3.12` 換成上一步看到的版本。
 
-**macOS / Linux：**
+   ```bash
+   mkdir filter-lab
+   cd filter-lab
+   uv venv --python 3.12
+   ```
 
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+4. 啟動虛擬環境。
 
-**Windows (PowerShell)：**
+   ```bash
+   source .venv/bin/activate      # macOS 或 Linux
+   # .venv\Scripts\activate       # Windows
+   ```
 
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
+5. 安裝測試需要的套件。
 
-驗證安裝：
+   ```bash
+   uv pip install pydantic pytest
+   ```
 
-```bash
-uv --version
-```
+[↑ 回到本章導覽](#過濾器的測試與除錯)
 
-### 步驟 2：建立專案目錄與虛擬環境
+## 直接測試
 
-```bash
-# 進入你的 Filter 開發目錄
-cd OpenWebUI/Functions/filter
+1. 將[「天天開心」範例](./在回答結尾加天天開心.md)的程式碼存成 `my_filter.py`。
+2. 在同一個資料夾建立 `try_filter.py`。
 
-# 使用 uv 建立虛擬環境（會產生 .venv/）
-uv venv
+   ```python
+   from my_filter import Filter
 
-# 啟動虛擬環境
-source .venv/bin/activate   # macOS / Linux
-# 或 .venv\Scripts\activate  # Windows
-```
+   my_filter = Filter()
 
-### 步驟 3：安裝基礎依賴
+   question = {"messages": [{"role": "user", "content": "請介紹台灣"}]}
+   result = my_filter.inlet(question)
+   print("提問：", result["messages"][-1]["content"])
 
-Filter 通常會用到 `pydantic`（Valves 設定），若你的 Filter 有呼叫外部 API 則需要 `requests`：
+   answer = {
+       "messages": [
+           {"role": "user", "content": "你好"},
+           {"role": "assistant", "content": "你好，需要什麼協助？"},
+       ]
+   }
+   result = my_filter.outlet(answer)
+   print("回答：", result["messages"][-1]["content"])
+   ```
 
-```bash
-# 安裝常用套件
-uv pip install pydantic requests
-```
+3. 執行測試。
 
----
+   ```bash
+   python try_filter.py
+   ```
 
-## 安裝額外套件
+**預期結果**：提問維持原文，回答的結尾多了「天天開心」。
 
-### 方式一：在 uv 虛擬環境中安裝（開發時推薦）
+> 若方法以 `async def` 開頭，請先 `import asyncio`，再寫成 `asyncio.run(my_filter.inlet(question))`。
 
-使用 uv 時，用 `uv pip install` 安裝額外套件：
+## 自動測試
 
-```bash
-# 啟動虛擬環境後
-source .venv/bin/activate
+把檢查條件寫成測試，之後修改程式時，一個指令就能確認舊功能仍然正常。
 
-# 安裝單一套件
-uv pip install requests
-uv pip install langdetect
-uv pip install spacy
+1. 建立 `test_my_filter.py`。
 
-# 若有多個套件，可建立 requirements.txt 後一次安裝
-echo "requests>=2.28.0" >> requirements.txt
-echo "pydantic>=2.0" >> requirements.txt
-uv pip install -r requirements.txt
-```
+   ```python
+   from my_filter import Filter
 
-**常用 uv 指令：**
 
-| 指令 | 說明 |
-|------|------|
-| `uv pip install <套件>` | 安裝單一套件 |
-| `uv pip install -r requirements.txt` | 依 requirements.txt 安裝 |
-| `uv pip list` | 列出已安裝套件 |
-| `uv pip freeze > requirements.txt` | 匯出目前環境的套件清單 |
+   def test_inlet_keeps_question():
+       body = {"messages": [{"role": "user", "content": "測試"}]}
+       result = Filter().inlet(body)
+       assert result["messages"][-1]["content"] == "測試"
 
-### 方式二：在 Filter 程式碼中宣告 requirements（Open WebUI 介面匯入時）
 
-當你透過 Open WebUI 的**管理員 → 函式**匯入 Filter 時，可在程式碼開頭的 docstring 中宣告 `requirements`：
+   def test_outlet_adds_text():
+       body = {"messages": [{"role": "assistant", "content": "你好"}]}
+       result = Filter().outlet(body)
+       assert result["messages"][-1]["content"].endswith("天天開心")
+   ```
 
-```python
-"""
-title: 繁中轉換為英文
-author: 教學用
-version: 1.0
-description: 將使用者輸入的中文轉換為英文，並在輸出加上公司資訊
-requirements: requests, pydantic
-"""
+2. 執行測試。
 
-from typing import Optional
-import requests
-from pydantic import BaseModel, Field
+   ```bash
+   python -m pytest -v
+   ```
 
-class Filter:
-    # ...
-```
+**預期結果**：畫面顯示 `2 passed`。
 
-**格式說明：**
+[↑ 回到本章導覽](#過濾器的測試與除錯)
 
-- `requirements:` 後面用**逗號分隔**套件名稱
-- 範例：`requirements: requests, pydantic, langdetect`
-- Open WebUI 在**首次載入**該 Filter 時會嘗試安裝這些套件
+## 查看執行過程
 
-**注意事項：**
-
-1. **Docker 部署**：若 Open WebUI 跑在 Docker 內，套件會安裝到**容器內**，重啟容器後需重新安裝（除非有 volume 或自訂 Dockerfile 預裝）
-2. **多實例部署**：若使用 Kubernetes 等多實例，套件只會安裝在「新增 Filter 時」處理請求的那個實例，其他實例可能沒有該套件，需在映像或啟動腳本中預先安裝
-
-### 方式三：自訂 Dockerfile 預裝（正式部署推薦）
-
-若 Filter 需要 `requests`、`langdetect` 等套件，且使用 Docker 部署 Open WebUI，建議在自訂 Dockerfile 中預裝：
-
-```dockerfile
-FROM ghcr.io/open-webui/open-webui:main
-
-# 預裝 Filter 所需的額外套件
-RUN pip install --no-cache-dir requests pydantic langdetect
-```
-
----
-
-## Debug 方式
-
-### 方式 1：使用 `print()` 快速輸出
-
-最簡單的方式，在 `inlet` 或 `outlet` 內加入 `print()`：
+匯入 Open WebUI 後，可用 `print()` 把資料寫進日誌。
 
 ```python
-def inlet(self, body: dict, __user__: dict | None = None) -> dict:
-    user_message = body["messages"][-1]["content"]
-    print(f"[Filter Debug] 使用者輸入: {user_message}")  # 會出現在 Open WebUI 的 log
-    # ...
+def inlet(self, body: dict) -> dict:
+    print(f"[我的過濾器] 收到：{body['messages'][-1]['content']}")
     return body
 ```
 
-**查看 log：**
+送出訊息後，在 Raspberry Pi 執行：
 
-- **Docker**：`docker logs -f <open-webui-container-id>`
-- **本機執行**：終端機直接顯示
-
-### 方式 2：使用 `breakpoint()` 或 `pdb`
-
-在 Filter 的 `inlet` 或 `outlet` 內加入：
-
-```python
-def inlet(self, body: dict, __user__: dict | None = None) -> dict:
-    breakpoint()  # Python 3.7+ 內建，會暫停並進入互動式 debugger
-    # 或
-    import pdb; pdb.set_trace()
-
-    user_message = body["messages"][-1]["content"]
-    # ...
-    return body
+```bash
+docker logs --tail 50 open-webui
 ```
 
-當請求觸發到該行時會暫停，可輸入：
+> 日誌會留下對話內容。測試完成後請移除 `print()`，也不要印出金鑰。
 
-- `n`：下一行
-- `s`：進入函數
-- `c`：繼續執行
-- `p 變數名`：印出變數值
-- `q`：離開
+<details>
+<summary>在自己的電腦逐行執行</summary>
 
-> ⚠️ **注意**：`breakpoint()` 需在**本機執行** Open WebUI 時才有用。若跑在 Docker 內，需進入容器或使用遠端除錯。
+在要暫停的位置加上 `breakpoint()`，再執行 `python try_filter.py`。
 
-### 方式 3：VS Code / Cursor 除錯
+| 輸入 | 作用 |
+| --- | --- |
+| `n` | 執行下一行 |
+| `s` | 進入被呼叫的函式 |
+| `p 變數名稱` | 顯示變數內容 |
+| `c` | 繼續執行 |
+| `q` | 離開 |
 
-若你從原始碼執行 Open WebUI（非 Docker），可在專案根目錄建立 `.vscode/launch.json`：
+匯入 Open WebUI 前務必移除 `breakpoint()`，否則對話會停住。
 
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Open WebUI",
-      "type": "debugpy",
-      "request": "launch",
-      "module": "uvicorn",
-      "args": ["open_webui.main:app", "--host", "0.0.0.0", "--port", "8080"],
-      "cwd": "${workspaceFolder}"
-    }
-  ]
-}
-```
+使用 VS Code 時，也可以在 `try_filter.py` 點選行號左側設定中斷點，再按 `F5`。
 
-需先安裝 `debugpy`：`uv pip install debugpy`
+</details>
 
-在 Filter 程式碼中設中斷點，按 **F5** 啟動除錯。
-
-### 方式 4：使用 `logging` 模組
-
-適合正式環境，可控制 log 等級：
+<details>
+<summary>用 logging 區分訊息的重要程度</summary>
 
 ```python
 import logging
 
 logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
 
-def inlet(self, body: dict, __user__: dict | None = None) -> dict:
-    user_message = body["messages"][-1]["content"]
-    logger.info(f"[Filter] 使用者輸入: {user_message}")
-    logger.debug(f"[Filter] body keys: {body.keys()}")
-    # ...
-    return body
+
+class Filter:
+    def inlet(self, body: dict) -> dict:
+        logger.info("訊息數量：%s", len(body.get("messages", [])))
+        return body
 ```
 
----
+長期使用的過濾器適合採用 `logging`，可依重要程度決定要顯示哪些訊息。
 
-## 測試方式
+</details>
 
-### 方式 1：直接測試 Filter 邏輯（不需啟動 Open WebUI）
+## 安裝額外套件
 
-建立 `test_filter.py`，模擬 `inlet` / `outlet` 的輸入：
+| 使用位置 | 方法 |
+| --- | --- |
+| 自己的電腦 | `uv pip install 套件名稱` |
+| Open WebUI | 在程式開頭的 `requirements` 列出套件，以逗號分隔 |
+| 固定部署 | 在自訂 Dockerfile 預先安裝 |
 
 ```python
 """
-直接測試 Filter 邏輯，不需啟動 Open WebUI
+title: 我的過濾器
+requirements: requests, pydantic
 """
-import sys
-sys.path.insert(0, ".")  # 或你的 Filter 所在目錄
-
-# 假設 Filter 寫在 my_filter.py 中
-from my_filter import Filter
-
-# 建立 Filter 實例
-f = Filter()
-
-# 模擬 inlet 的 body
-body_inlet = {
-    "messages": [
-        {"role": "user", "content": "你好，請介紹台灣"}
-    ],
-    "model": "llama3.1"
-}
-
-# 測試 inlet
-result = f.inlet(body_inlet, None)
-print("inlet 輸出:", result["messages"][-1]["content"])
-
-# 模擬 outlet 的 body（含 AI 回答）
-body_outlet = {
-    "messages": [
-        {"role": "user", "content": "你好"},
-        {"role": "assistant", "content": "你好！有什麼可以幫你的？"}
-    ]
-}
-
-# 測試 outlet
-result = f.outlet(body_outlet, None)
-print("outlet 輸出:", result["messages"][-1]["content"])
 ```
 
-執行：
+儲存函式時，Open WebUI 會嘗試安裝這些套件。重建容器後需要重新安裝，因此主機必須能連上網路。
 
-```bash
-source .venv/bin/activate
-uv pip install pydantic requests  # 依你的 Filter 需求
-python test_filter.py
+<details>
+<summary>用 Dockerfile 預先安裝套件</summary>
+
+```dockerfile
+FROM ghcr.io/open-webui/open-webui:main
+
+RUN pip install --no-cache-dir langdetect
 ```
 
-### 方式 2：使用 pytest 單元測試
+適合無法連網，或同時執行多個 Open WebUI 實例的環境。
 
-```bash
-uv pip install pytest
-```
-
-建立 `tests/test_my_filter.py`：
-
-```python
-import pytest
-import sys
-sys.path.insert(0, "..")
-from my_filter import Filter
-
-def test_inlet_preserves_messages():
-    f = Filter()
-    body = {"messages": [{"role": "user", "content": "test"}]}
-    result = f.inlet(body, None)
-    assert "messages" in result
-    assert len(result["messages"]) >= 1
-
-def test_outlet_appends_content():
-    f = Filter()
-    body = {
-        "messages": [
-            {"role": "user", "content": "hi"},
-            {"role": "assistant", "content": "Hello!"}
-        ]
-    }
-    result = f.outlet(body, None)
-    assert result["messages"][-1]["role"] == "assistant"
-```
-
-執行：
-
-```bash
-pytest tests/ -v
-```
-
-### 方式 3：透過 Open WebUI 整合測試
-
-1. 將 Filter 程式碼匯入 Open WebUI：**管理員 → 函式 → 建立新函式**
-2. 啟用 Filter 並指派給測試用的模型
-3. 在聊天介面發送訊息，觀察 Filter 是否正確修改輸入/輸出
-4. 查看 Docker 或終端機的 log 確認 `print` / `logger` 輸出
-
----
+</details>
 
 ## 常見問題
 
-### Q: Filter 需要 `requests`，但匯入後出現 `ModuleNotFoundError`？
+### 出現 `ModuleNotFoundError`
 
-**解法：**
+確認 `requirements` 已列出套件，並檢查日誌中的安裝訊息。伺服器可能無法連網，或管理員停用了自動安裝。
 
-1. 在 Filter 的 docstring 加上 `requirements: requests`
-2. 或手動在 Open WebUI 的執行環境中安裝：若用 Docker，進入容器執行 `pip install requests`
-3. 或自訂 Dockerfile 預裝 `requests` 後重建映像
+### `outlet` 沒有執行
 
-### Q: 使用 uv 開發時，如何確保與 Open WebUI 的 Python 版本一致？
+先確認過濾器已啟用並指派。若是由其他程式直接呼叫 Open WebUI 的 **應用程式介面（API）**，是否執行 `outlet` 會因版本而異，請以網頁聊天的結果為準。
 
-Open WebUI 使用 Python 3.11，建立虛擬環境時可指定：
+### 如何確認設定項目已生效
 
-```bash
-uv venv --python 3.11
-```
-
-### Q: `outlet` 沒有被呼叫？
-
-`outlet` 僅在 **Web UI 聊天**完成時觸發，**直接呼叫 `/api/chat/completions` 的 API** 不會觸發。若需 outlet 處理 API 請求，客戶端需在收到完整回應後再呼叫 `/api/chat/completed`。
-
-### Q: 如何驗證 Filter 的 Valves 是否生效？
-
-在 `inlet` 或 `outlet` 內加入：
+在 `inlet` 暫時加入下列程式，修改設定後再送出訊息並查看日誌。設定含有金鑰時請勿使用。
 
 ```python
-print(f"[Filter] Valves: {self.valves.model_dump()}")
+print(self.valves.model_dump())
 ```
 
-在管理介面調整 Valves 後，重新發送訊息，檢查 log 中的輸出是否改變。
+## 參考資料
 
----
+- [官方文件 Filter Function](https://docs.openwebui.com/features/extensibility/plugin/functions/filter/)
+- [自訂模型（Pipe）的測試與除錯](../../pipeline/Pipeline_測試與Debug.md)
 
-## 參考資源
-
-- [Open WebUI Filter Function 官方文件](https://docs.openwebui.com/features/extensibility/plugin/functions/filter/)
-- [最簡單 Filter 結構](./最簡單Filter結構.md)
-- [在 AI 回答結尾自動加文字](./在AI回答結尾自動加文字.md)
-- [繁中轉換為英文](./繁中轉換為英文.md)
-- [Pipeline 測試與 Debug](../../pipeline/Pipeline_測試與Debug.md)（可參考虛擬環境與 Debug 流程）
+[⬅️ 提問翻成英文](./繁中轉換為英文.md) ｜ [🏠 回總覽](../README.md)

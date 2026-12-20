@@ -1,77 +1,102 @@
-# Action 進階教學 2：導出為 Excel 檔案 (資料整理)
+[課程總覽](../../../README.md) › [Functions 總覽](../README.md) › [動作按鈕](../05_動作按鈕Action.md) › 匯出 Excel
 
-此方案將把整段對話的所有訊息歷程（User 與 AI）結構化，結合 Pandas 轉換表格，並透過 Base64 Data URI 技巧匯出成 Excel 檔案 (`.xlsx`)。
+# 匯出 Excel
 
-> 若需了解 Base64 Data URI 下載的核心概念與機制，建議先參考：[進階 Action 教學 1：導出為 Word 檔](./導出為Word檔.md)。
+客服主管想檢查一整段對話，依序查看每則提問與回答。這個 **動作按鈕（Action）** 會把對話整理成表格，下載為 `.xlsx`。
 
----
+下載檔案的原理請先看[匯出 Word](./導出為Word檔.md)。
 
-## 📊 完整程式碼
+## 步驟
+
+1. 新增函式，名稱填入 `匯出 Excel`。
+2. 貼上下方程式碼並儲存。
+3. 啟用函式，並[指派給一個測試模型](../02_安裝啟用與指派.md#依類型指派)。
+4. 完成至少兩次問答後，點選最後一則訊息下方的按鈕。
 
 ```python
 """
-title: 導出為 Excel
-author: 您的姓名
-version: 1.0
-description: 將完整聊天對話記錄導出為 Excel 試算表。
+title: 匯出 Excel
+author: 教學用
+version: 2.0
+description: 將整段對話下載成 Excel 檔案
 requirements: pandas, openpyxl
 """
 
 import base64
-from io import BytesIO
-from typing import Optional
+import json
 from datetime import datetime
+from io import BytesIO
 
 import pandas as pd
-from fastapi import Request
+
+MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def build_download_js(data: bytes, filename: str, mime_type: str) -> str:
+    """產生讓瀏覽器下載檔案的 JavaScript"""
+    encoded = base64.b64encode(data).decode("ascii")
+    return f"""
+        const bytes = Uint8Array.from(atob({json.dumps(encoded)}), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], {{ type: {json.dumps(mime_type)} }}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = {json.dumps(filename)};
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        return true;
+    """
+
 
 class Action:
-    def __init__(self):
-        self.type = "action"
-        self.id = "export_to_excel"
-        self.name = "📊 導出為 Excel"
-
-    async def action(
-        self, body: dict, __user__: Optional[dict] = None, __event_emitter__=None
-    ) -> Optional[dict]:
-        
+    async def action(self, body: dict, __event_call__=None) -> None:
         messages = body.get("messages", [])
-        if not messages:
-            return body
-        
-        data = []
-        for msg in messages:
-            data.append({
-                "發言角色": "使用者" if msg.get("role") == "user" else "AI 助手",
-                "對話內容": msg.get("content", ""),
-                "導出時間": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            })
-        
-        # [步驟 2] 利用 Pandas 產生 DataFrame
-        df = pd.DataFrame(data)
-        
-        # [步驟 3] 將 DataFrame 轉換為 Excel 二進制緩衝
+        if not messages or not __event_call__:
+            return
+
+        # 1. 每則訊息整理成一列
+        names = {"user": "使用者", "assistant": "AI"}
+        rows = [
+            {
+                "順序": index,
+                "發言者": names.get(message.get("role"), message.get("role")),
+                "內容": message.get("content", ""),
+            }
+            for index, message in enumerate(messages, start=1)
+        ]
+
+        # 2. 製作 Excel，存進記憶體
         buffer = BytesIO()
-        with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
-            df.to_excel(writer, sheet_name='歷史聊天記錄', index=False)
-        buffer.seek(0)
-        
-        # [步驟 4] 編碼為 Base64
-        file_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
-        mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        
-        # [步驟 5] 組合 Data URI 並附加至最後一則對話
-        data_uri = f"data:{mime_type};base64,{file_base64}"
-        
-        messages[-1]["content"] += f"\n\n---\n✅ **Excel 檔案已生成** (共 {len(data)} 條)：\n\n[📥 點擊下載 (.xlsx)]({data_uri})"
-        
-        return body
+        with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+            table = pd.DataFrame(rows)
+            table.to_excel(writer, sheet_name="對話紀錄", index=False)
+            # 以等號開頭的訊息要存成文字，避免被當成公式
+            for row in writer.sheets["對話紀錄"].iter_rows(min_row=2):
+                for cell in row:
+                    if cell.data_type == "f":
+                        cell.data_type = "s"
+
+        # 3. 請瀏覽器下載
+        filename = f"對話紀錄_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
+        await __event_call__(
+            {
+                "type": "execute",
+                "data": {"code": build_download_js(buffer.getvalue(), filename, MIME_TYPE)},
+            }
+        )
 ```
 
----
+**預期結果**：下載的檔案有「順序」「發言者」「內容」三欄，列數與對話的訊息數相同。
 
-## 💡 開發解析
+## 讀懂程式
 
-1. 本範例運用了 `pandas` 強大的資料結構 `DataFrame` 收集所有歷史訊息。包含發言角色、內容與時間等。
-2. 因為在 Open WebUI Functions 中我們並沒有實際的主機檔案寫入權限 (或不建議寫入)，我們將 `pd.ExcelWriter` 指向一個虛擬記憶體區塊 `BytesIO`。
-3. 把此二進位緩衝區的數據進一步用 Base64 編碼，最後以 HTML 連結形式塞入對話底部，然後回傳 `body`。這可避免使用 `__event_emitter__` 時觸發前端串流解析錯誤 (`Unexpected token d in JSON`)。
+- `rows` 的每個項目對應試算表的一列，項目中的名稱就是欄位標題。
+- `pd.DataFrame(rows)` 把清單轉成表格。
+- `sheet_name` 是工作表名稱，可以自行修改。
+
+## 自己改改看
+
+在 `rows` 加入 `"字數": len(message.get("content", ""))`，重新匯出後確認多了一欄。
+
+[⬅️ 匯出 Word](./導出為Word檔.md) ｜ [🏠 回總覽](../README.md) ｜ [選擇匯出格式 ➔](./多重格式導出.md)

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1069 616"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>生成 QR Code 的執行流程</title>
+  <desc>使用者點選按鈕後，動作按鈕取出訊息文字，產生並縮小圖片，再送回 Open WebUI 顯示。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="534.56" y="54" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">生成 QR Code 的執行流程</text>
+  <line x1="171.824" y1="144" x2="171.824" y2="592" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 6" />
+  <rect x="40" y="88" width="263.648" height="56" rx="12" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="171.824" y="124" font-size="22" font-weight="700" fill="#2563A8" text-anchor="middle">使用者</text>
+  <line x1="475.472" y1="144" x2="475.472" y2="592" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 6" />
+  <rect x="343.648" y="88" width="263.648" height="56" rx="12" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="475.472" y="124" font-size="22" font-weight="700" fill="#2B7A4B" text-anchor="middle">Open WebUI</text>
+  <line x1="779.12" y1="144" x2="779.12" y2="592" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 6" />
+  <rect x="647.296" y="88" width="263.648" height="56" rx="12" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="779.12" y="124" font-size="22" font-weight="700" fill="#B45F06" text-anchor="middle">動作按鈕（Action）</text>
+  <rect x="277.648" y="181" width="92" height="28" fill="#FFFFFF" />
+  <text x="323.648" y="203" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">點選按鈕</text>
+  <path d="M175.824 218 L470.472 218" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="561.296" y="247" width="132" height="28" fill="#FFFFFF" />
+  <text x="627.296" y="269" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">傳送對話內容</text>
+  <path d="M479.472 284 L774.12 284" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <path d="M779.12 316 L813.12 316 L813.12 346 L784.12 346" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="823.12" y="314" width="188" height="30" fill="#FFFFFF" />
+  <text x="827.12" y="338" font-size="20" font-weight="400" fill="#111827" text-anchor="start">取出前 500 個字元</text>
+  <path d="M779.12 382 L813.12 382 L813.12 412 L784.12 412" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="823.12" y="380" width="148" height="30" fill="#FFFFFF" />
+  <text x="827.12" y="404" font-size="20" font-weight="400" fill="#111827" text-anchor="start">產生並縮小圖片</text>
+  <rect x="529.296" y="445" width="196" height="28" fill="#FFFFFF" />
+  <text x="627.296" y="467" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">message：圖片內容</text>
+  <path d="M775.12 482 L480.472 482" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="249.648" y="511" width="148" height="28" fill="#FFFFFF" />
+  <text x="323.648" y="533" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">顯示 QR Code</text>
+  <path d="M471.472 548 L176.824 548" fill="none" stroke="#374151" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#arrow)" />
+</svg>

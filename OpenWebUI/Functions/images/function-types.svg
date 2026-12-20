@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1083 472"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>三種函式（Function）的執行位置</title>
+  <desc>提問先經過過濾器的 inlet，再送到一般模型或自訂模型，回答經過過濾器的 outlet 後顯示，使用者可再點選動作按鈕。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="541.504" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">三種函式（Function）的執行位置</text>
+  <rect x="40" y="96" width="298.336" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="189.168" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">1 提問</text>
+  <text x="189.168" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">使用者送出訊息</text>
+  <path d="M344.336 159 L386.336 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="392.336" y="96" width="298.336" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="541.504" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">2 過濾器（Filter）</text>
+  <text x="541.504" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">inlet</text>
+  <text x="541.504" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">處理提問</text>
+  <path d="M696.672 159 L738.672 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="744.672" y="96" width="298.336" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="893.84" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">3 模型</text>
+  <text x="893.84" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">一般模型</text>
+  <text x="893.84" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">或自訂模型（Pipe）</text>
+  <path d="M893.84 228 L893.84 264 L189.168 264 L189.168 300" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="40" y="306" width="298.336" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="189.168" y="346" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">4 過濾器（Filter）</text>
+  <text x="189.168" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">outlet</text>
+  <text x="189.168" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">處理回答</text>
+  <path d="M344.336 369 L386.336 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="392.336" y="306" width="298.336" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="541.504" y="346" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">5 顯示回答</text>
+  <text x="541.504" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">使用者看到結果</text>
+  <path d="M696.672 369 L738.672 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="744.672" y="306" width="298.336" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="893.84" y="346" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">6 動作按鈕（Action）</text>
+  <text x="893.84" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">使用者點選後</text>
+  <text x="893.84" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">才會執行</text>
+</svg>

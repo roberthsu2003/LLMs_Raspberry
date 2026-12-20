@@ -1,8 +1,8 @@
 """
 title: 履歷表單填寫助手
-author: YourName
-version: 1.0
-description: 使用 Gemini API 收集使用者輸入，填入 template_form.docx 並以 Base64 下載連結回傳
+author: 教學用
+version: 2.0
+description: 使用 Gemini API 收集使用者輸入，填入 template_form.docx 並由瀏覽器下載
 requirements: docxtpl, google-genai>=1.0.0
 """
 
@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 
 TEMPLATE_PATH = "/app/backend/data/uploads/template_form.docx"
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 FIELDS = [
     "name", "id_number", "phone", "email", "gender", "marital_status",
@@ -29,11 +30,12 @@ FIELDS = [
     "company_1", "position_1", "years_1", "duties_1",
     "company_2", "position_2", "years_2", "duties_2",
     "company_3", "position_3", "years_3", "duties_3",
-    "溝通能力_excellent", "溝通能力_good", "溝通能力_fair",
+    # 以下名稱必須與 Word 範本的佔位符完全相同
+    "溝通力_excellent", "溝通力_good", "溝通力_fair",
     "團隊協作_excellent", "團隊協作_good", "團隊協作_fair",
     "問題解決_excellent", "問題解決_good", "問題解決_fair",
-    "領導能力_excellent", "領導能力_good", "領導能力_fair",
-    "學習能力_excellent", "學習能力_good", "學習能力_fair",
+    "領導力_excellent", "領導力_good", "領導力_fair",
+    "學習力_excellent", "學習力_good", "學習力_fair",
     "special_needs", "remarks",
     "confirm_accuracy", "consent_recruitment", "consent_notification", "consent_privacy",
     "signer_name", "signature_date", "signature", "signature_notes",
@@ -49,8 +51,8 @@ SYSTEM_PROMPT = """你是一個履歷表單填寫助手。
 - email: 電子郵件
 - gender: 性別
 - marital_status: 婚姻狀況
-- school_1~4: 學校名稱（最多4所）
-- graduation_year_1~4: 畢業年份
+- school_1、school_2、school_3、school_4: 依序為高中、大學、碩士、博士的學校名稱
+- graduation_year_1~4: 對應學校的畢業年份
 - programming_languages: 程式語言技能
 - other_languages: 其他語言能力
 - skills: 其他技能
@@ -58,7 +60,7 @@ SYSTEM_PROMPT = """你是一個履歷表單填寫助手。
 - position_1~3: 職位
 - years_1~3: 任職年資
 - duties_1~3: 工作職責
-- 溝通能力/團隊協作/問題解決/領導能力/學習能力 各有 _excellent/_good/_fair（填 ✓ 或空白）
+- 溝通力、團隊協作、問題解決、領導力、學習力：欄位名稱各加上 _excellent（優秀）、_good（良好）或 _fair（普通），例如 溝通力_excellent，符合的欄位填 ✓，其餘留空
 - special_needs: 特殊需求
 - remarks: 備註
 - confirm_accuracy/consent_recruitment/consent_notification/consent_privacy: 同意聲明（填 ✓ 或空白）
@@ -76,10 +78,27 @@ SYSTEM_PROMPT = """你是一個履歷表單填寫助手。
 """
 
 
+def build_download_js(data, filename, mime_type):
+    """產生讓瀏覽器下載檔案的 JavaScript"""
+    encoded = base64.b64encode(data).decode("ascii")
+    return f"""
+        const bytes = Uint8Array.from(atob({json.dumps(encoded)}), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], {{ type: {json.dumps(mime_type)} }}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = {json.dumps(filename)};
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        return true;
+    """
+
+
 class Pipe:
     class Valves(BaseModel):
         GEMINI_API_KEY: str = Field(default="", description="Gemini API Key")
-        GEMINI_MODEL: str = Field(default="gemini-2.5-flash", description="Gemini 模型名稱")
+        GEMINI_MODEL: str = Field(default="gemini-flash-latest", description="Gemini 模型名稱")
 
     def __init__(self):
         self.valves = self.Valves()
@@ -88,36 +107,33 @@ class Pipe:
         return self.valves.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY", "")
 
     def _model_name(self):
-        return self.valves.GEMINI_MODEL or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        return self.valves.GEMINI_MODEL or os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 
-    def _save_and_get_url(self, data):
-        """儲存檔案並回傳下載路徑"""
-        context = {field: data.get(field, "") for field in FIELDS}
-        doc = DocxTemplate(TEMPLATE_PATH)
-        doc.render(context)
-        filename = "履歷表_{}.docx".format(data.get("name", "output"))
-        output_path = "/app/backend/data/uploads/{}".format(filename)
-        doc.save(output_path)
-        return filename, output_path
-
-    def _generate_docx_base64(self, data):
+    def _generate_docx(self, data):
+        """把資料填入範本，傳回檔案內容與檔名"""
         context = {field: data.get(field, "") for field in FIELDS}
         doc = DocxTemplate(TEMPLATE_PATH)
         doc.render(context)
         buf = io.BytesIO()
         doc.save(buf)
-        buf.seek(0)
-        b64 = base64.b64encode(buf.read()).decode("utf-8")
-        filename = "履歷表_{}.docx".format(data.get("name", "output"))
-        return b64, filename
+        # 檔名不可含有斜線等符號
+        name = re.sub(r'[\\/:*?"<>|\s]+', "_", str(data.get("name") or "output"))
+        return buf.getvalue(), f"履歷表_{name}.docx"
 
-    def _download_html(self, b64, filename):
-        mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        # HTML base64 下載連結
-        return (
-            '<a href="data:{};base64,{}" download="{}">'
-            "📄 點此下載 {}</a>"
-        ).format(mime, b64, filename, filename)
+    async def _download(self, data, event_call):
+        """製作檔案並請瀏覽器下載，傳回要顯示的訊息"""
+        content, filename = self._generate_docx(data)
+        if not event_call:
+            return "\n\n⚠️ 表單已產生，但目前的環境無法下載，請改用網頁聊天畫面。"
+        result = await event_call(
+            {
+                "type": "execute",
+                "data": {"code": build_download_js(content, filename, DOCX_MIME)},
+            }
+        )
+        if result is not True:
+            return "\n\n⚠️ 瀏覽器沒有完成下載，請保持聊天畫面開啟後再試一次。"
+        return f"\n\n✅ 表單已產生，瀏覽器會下載 {filename}。請逐項核對內容。"
 
     def _extract_action(self, text):
         match = re.search(r"```json\s*(\{.*?\})\s*```", text, re.DOTALL)
@@ -128,7 +144,7 @@ class Pipe:
                 pass
         return None
 
-    async def pipe(self, body, __user__=None, __event_emitter__=None):
+    async def pipe(self, body, __user__=None, __event_emitter__=None, __event_call__=None):
         api_key = self._api_key()
         if not api_key:
             return "❌ 請設定 GEMINI_API_KEY"
@@ -151,7 +167,7 @@ class Pipe:
                 types.Content(role="user", parts=[types.Part(text=messages[-1]["content"])])
             )
 
-            response = client.models.generate_content(
+            response = await client.aio.models.generate_content(
                 model=self._model_name(),
                 contents=history,
                 config=types.GenerateContentConfig(
@@ -162,21 +178,17 @@ class Pipe:
                 ),
             )
 
-            reply_text = response.text
+            reply_text = response.text or ""
 
             # 檢查是否產生表單
             action = self._extract_action(reply_text)
             if action and action.get("action") == "generate_form":
                 form_data = action.get("data", {})
-                
+
                 clean = re.sub(r"```json.*?```", "", reply_text, flags=re.DOTALL).strip()
-                
+
                 try:
-                    b64, filename = self._generate_docx_base64(form_data)
-                    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    data_uri = "data:{};base64,{}".format(mime, b64)
-                    download_link = "\n\n---\n✅ **表單已產生**：\n\n[📥 點擊此處立即下載 {}]({})".format(filename, data_uri)
-                    return clean + download_link
+                    return clean + await self._download(form_data, __event_call__)
                 except Exception as docx_err:
                     err_msg = (
                         f"\n\n---\n❌ **產生 Word 檔案失敗**\n\n"

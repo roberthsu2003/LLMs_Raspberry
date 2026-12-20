@@ -1,11 +1,22 @@
+[課程總覽](../../../README.md) › [Functions 總覽](../README.md) › [動作按鈕](../05_動作按鈕Action.md) › 生成 QR Code
+
 # 生成 QR Code
 
-> 🔲 視覺化很震撼
+行政人員想把活動網址印在海報上。請 AI 整理出網址後，點一下 **動作按鈕（Action）** 就能產生 QR Code。
+
+## 步驟
+
+1. 新增函式，名稱填入 `生成 QR Code`。
+2. 貼上下方程式碼並儲存。
+3. 啟用函式，並[指派給一個測試模型](../02_安裝啟用與指派.md#依類型指派)。
+4. 輸入 `請只回覆這個網址，不要加其他文字：https://www.raspberrypi.com`。
+5. 點選回答下方的按鈕。
+6. 用手機掃描畫面上的圖片。
 
 ```python
 """
-title: Generate QR Code
-author: Your Name
+title: 生成 QR Code
+author: 教學用
 version: 0.1.0
 requirements: qrcode[pil], pydantic
 """
@@ -36,7 +47,7 @@ class Action:
         messages = body.get("messages", [])
         if not messages:
             return {"status": "empty"}
-            
+
         last_message = messages[-1]
         message_content = last_message.get("content", "")[:500]  # QR 有大小限制
 
@@ -49,15 +60,15 @@ class Action:
             qr.add_data(message_content)
             qr.make()
 
-            # 將 QR Code 轉為可編輯的 PIL Image
+            # 轉成可以調整大小的圖片
             img = qr.make_image().convert("RGB")
 
-            # 在這裡用程式強制縮放圖片限制大小 (最大寬度 250px)
+            # 圖片寬度超過 250 像素時縮小
             max_size = 250
             if img.size[0] > max_size:
                 ratio = max_size / float(img.size[0])
                 new_size = (max_size, int(float(img.size[1]) * ratio))
-                # 使用 Image.NEAREST 確保點陣不會變模糊
+                # NEAREST 能保持黑白邊緣清楚
                 img = img.resize(new_size, Image.NEAREST)
 
             # 轉成 Base64
@@ -69,85 +80,39 @@ class Action:
                 await __event_emitter__(
                     {
                         "type": "message",
-                        # 改回標準的 Markdown 圖片語法，因為 OpenWebUI 會將 HTML 標籤轉譯成文字
-                        "data": {"content": f"✅ QR Code 已生成！\n\n![QR Code](data:image/png;base64,{img_base64})"},
+                        # 使用 Markdown 圖片語法顯示
+                        "data": {"content": f"\n\n✅ QR Code 已生成！\n\n![QR Code](data:image/png;base64,{img_base64})"},
                     }
                 )
 
         except Exception as e:
             if __event_emitter__:
                 await __event_emitter__(
-                    {"type": "message", "data": {"content": f"❌ 生成失敗: {str(e)}"}}
+                    {"type": "message", "data": {"content": f"\n\n❌ 生成失敗: {str(e)}"}}
                 )
 
         return {"status": "completed"}
-
-```
-<details>
-<summary>💡 程式碼說明和workflow</summary>
-
-## 📋 程式概述
-這個 Action 示範了當使用者點擊按鈕時，如何**攔截最後一則對話進行加工**，並利用 `__event_emitter__` 將加工後的結果（Base64 圖片）即時回傳顯示在畫面上，而不需要重整網頁。
-
----
-
-## 🔄 Workflow 流程圖
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant OpenWebUI
-    participant Action程式
-    
-    User->>OpenWebUI: 點擊「生成 QR Code」按鈕
-    OpenWebUI->>Action程式: 發出一包帶有 messages 的 body
-    Action程式->>Action程式: 取出最後一則對話 (上限 500 字)
-    Action程式->>Action程式: 使用 qrcode 產生圖片
-    Action程式->>Action程式: 使用 PIL 控制圖片最大尺寸 (250px)
-    Action程式->>Action程式: 將圖片編碼為 Base64 字串
-    Action程式->>OpenWebUI: 透過 __event_emitter__ 推送 Markdown 圖片語法
-    OpenWebUI->>User: 解碼並顯示出 QR Code 圖片
 ```
 
----
+**預期結果**：訊息下方出現 QR Code，手機掃描後顯示回答中的網址。
 
-## 📝 關鍵技術詳解
+## 執行流程
 
-### 1. 安全提取對話
-```python
-messages = body.get("messages", [])
-if not messages:
-    return {"status": "empty"}
-    
-last_message = messages[-1]
-message_content = last_message.get("content", "")[:500] 
-```
-由於 OpenWebUI 傳入的 `body` 是一整個對話陣列，我們必須取得 `messages[-1]` 才能正確獲取使用者觸發 Action 當下的對話。另外，由於 QR Code 對字元容載量有極限，因此利用 `[:500]` 強制裁斷超過 500 字的部分以防報錯。
+![取出訊息、產生圖片並顯示在對話中的流程](../images/qrcode.svg)
 
-### 2. 強制縮放圖片大小 (PIL)
-```python
-max_size = 250
-if img.size[0] > max_size:
-    ratio = max_size / float(img.size[0])
-    new_size = (max_size, int(float(img.size[1]) * ratio))
-    img = img.resize(new_size, Image.NEAREST)
-```
-當文字極長時生成的 QR 圖片會非常龐大。由於 OpenWebUI 會對前端輸出的 HTML `<img>` 進行安全防護轉譯為字串，導致我們無法用 HTML 屬性控制大小。因此最安全的做法是：**直接在後端用 Python 的 PIL 套件把原始圖片變小**。這裡使用 `Image.NEAREST` (最近鄰插值法) 來縮放，以確保黑白分明的邊緣不會被抗鋸齒運算變得模糊而掃不出來。
+## 讀懂程式
 
-### 3. Base64 轉換與即時推播
-```python
-buffer = BytesIO()
-img.save(buffer, format="PNG")
-img_base64 = base64.b64encode(buffer.getvalue()).decode()
+- `messages[-1]` 取出被點選的訊息。`[:500]` 只保留前 500 個字元，因為內容越長，圖案越密，也越難掃描。
+- `resize(...)` 把過寬的圖片縮到 250 像素。`Image.NEAREST` 能保持黑白邊緣清楚。
+- `base64.b64encode(...)` 把圖片轉成文字，才能直接放進訊息。
 
-await __event_emitter__(
-    {
-        "type": "message",
-        "data": {"content": f"✅ QR Code 已生成！\n\n![QR Code](data:image/png;base64,{img_base64})"},
-    }
-)
-```
-- **Base64**：讓二進位的圖片檔案能夠轉變成純文字，並直接內嵌到 Markdown 語法裡（不需產生實體檔案佔用系統硬碟）。
-- **即時推播**：利用 `__event_emitter__` 並指定 `type: "message"`，可以直接在對話視窗上打出訊息與這張圖片，讓學生可以感受到立竿見影的反饋！
+> 圖片資料會留在對話中，後續提問也可能一併送給模型。產生圖片後，建議開啟新對話再處理其他工作。
 
-</details>
+## 常見問題
+
+| 現象 | 處理方式 |
+| --- | --- |
+| 掃描後出現一整段文字 | 回答含有其他說明，請要求 AI 只回覆網址 |
+| 手機掃不到 | 內容太長或圖片太小，請縮短內容 |
+
+[⬅️ 事件發射器](./事件發射器.md) ｜ [🏠 回總覽](../README.md) ｜ [匯出 Word ➔](./導出為Word檔.md)

@@ -1,73 +1,54 @@
-# filter的基本架構
+[課程總覽](../../../README.md) › [Functions 總覽](../README.md) › [過濾器](../04_過濾器Filter.md) › 最簡單的結構
+
+# 最簡單的過濾器結構
+
+這個 **過濾器（Filter）** 不修改任何內容，用來認識資料如何進出。之後的範例都從這個骨架延伸。
+
+## 程式碼
 
 ```python
 """
-title: 最簡單的 Filter 範例
+title: 最簡單的過濾器
 author: 教學用
 version: 1.0
-description: 示範 Filter 的基本結構
+description: 示範過濾器的基本結構
 """
 
-from typing import List, Dict, Any
 
 class Filter:
+    def inlet(self, body: dict) -> dict:
+        """提問送進模型之前執行"""
+        return body
 
-    def inlet(self, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """
-        在送進模型「之前」處理訊息
-        """
-        return messages
-
-    def outlet(self, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """
-        在模型回答「之後」處理訊息
-        """
-        return messages
+    def outlet(self, body: dict) -> dict:
+        """模型回答完成之後執行"""
+        return body
 ```
 
-> 👉 這份程式碼雖然「什麼都沒做」  
-> 👉 但它是 **正確、可執行的標準骨架**
+## 讀懂程式
 
----
+**為什麼類別一定要叫 `Filter`？** Open WebUI 依類別名稱判斷函式的類型，改名後就無法辨識。
 
-## 四、逐行說明
-
-### 1️⃣ 為什麼類別一定要叫 Filter？
-
-Open WebUI 在啟動時，**只會尋找名為 `Filter` 的類別**。  
-若找不到，就視為這個函式不存在，因此類別名稱不能更改。
-
----
-
-### 2️⃣ messages 是什麼？
+**`body` 是什麼？** 它是這次對話的資料，參數名稱不可更改。對話紀錄放在 `messages`，內容類似下面這樣。
 
 ```python
-messages: List[Dict[str, Any]]
+{
+    "model": "模型名稱",
+    "messages": [
+        {"role": "user", "content": "你好"},
+        {"role": "assistant", "content": "你好，需要什麼協助？"},
+    ],
+}
 ```
 
-**白話**：`messages` 就是「**整段對話紀錄**」。
+- `role` 是發言者。`user` 代表使用者，`assistant` 代表 AI。
+- `content` 是訊息內容。
+- `messages[-1]` 是最後一則訊息。
 
-實際結構類似下面這樣：
+**`return body` 可以省略嗎？** 不行。少了這一行，後續流程就收不到對話資料。
 
-```python
-[
-  {"role": "user", "content": "你好"},
-  {"role": "assistant", "content": "你好，有什麼我可以幫你？"}
-]
-```
+## 核對結果
 
----
+依[安裝步驟](../02_安裝啟用與指派.md)啟用並指派後送出訊息，對話應與平常完全相同。能正常對話，就代表結構正確。
 
-### 3️⃣ inlet()：送進模型之前
-
-- **inlet** = 入口  
-- 在 AI 開始思考**之前**，可以先檢視或修改使用者輸入的內容。
-
----
-
-### 4️⃣ outlet()：離開模型之後
-
-- **outlet** = 出口  
-- AI 已經回答完畢，但我們可以**再修改一次**，再顯示給使用者。
-
----
+[🏠 回總覽](../README.md) ｜ [在回答結尾加上聲明 ➔](./在AI回答結尾自動加文字.md)

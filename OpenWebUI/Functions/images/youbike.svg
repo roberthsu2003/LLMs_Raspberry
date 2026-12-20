@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 836 472"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>YouBike 查詢的處理流程</title>
+  <desc>第一次使用模型找出地點，程式下載公開資料並篩選最多十個站點，第二次使用模型依資料整理回答。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="418" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">YouBike 查詢的處理流程</text>
+  <rect x="40" y="96" width="216" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="148" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">1 使用者提問</text>
+  <text x="148" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">科技大樓附近</text>
+  <text x="148" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">有車嗎？</text>
+  <path d="M262 159 L304 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="310" y="96" width="216" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="418" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">2 模型找出地點</text>
+  <text x="418" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">第一次使用模型</text>
+  <text x="418" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">得到「科技大樓」</text>
+  <path d="M532 159 L574 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="580" y="96" width="216" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="688" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">3 下載即時資料</text>
+  <text x="688" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">台北市</text>
+  <text x="688" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">YouBike 公開資料</text>
+  <path d="M688 228 L688 264 L148 264 L148 300" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="40" y="306" width="216" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="148" y="346" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">4 程式篩選站點</text>
+  <text x="148" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">比對名稱與地址</text>
+  <text x="148" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">最多保留 10 站</text>
+  <path d="M262 369 L304 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="310" y="306" width="216" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="418" y="346" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">5 模型整理回答</text>
+  <text x="418" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">第二次使用模型</text>
+  <text x="418" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">只依資料回答</text>
+  <path d="M532 369 L574 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="580" y="306" width="216" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="688" y="346" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">6 顯示結果</text>
+  <text x="688" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">可借車輛</text>
+  <text x="688" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">與可還空位</text>
+</svg>

@@ -27,14 +27,14 @@
 """
 title: 台北市 YouBike 查詢
 author: 教學用
-version: 1.1
-requirements: pydantic
+version: 1.2
+requirements: requests, pydantic
 """
 
 import asyncio
-import json
-import urllib.request
 from typing import Any, Callable, Optional
+
+import requests
 from pydantic import BaseModel, Field
 
 
@@ -65,20 +65,19 @@ class Pipe:
             "temperature": temperature
         }
 
-        req = urllib.request.Request(
-            self.valves.OLLAMA_API_URL,
-            data=json.dumps(payload).encode('utf-8'),
-            headers={'Content-Type': 'application/json'}
-        )
-        with urllib.request.urlopen(req, timeout=120) as response:
-            result = json.loads(response.read().decode('utf-8'))
-            return result["choices"][0]["message"]["content"].strip()
+        response = requests.post(self.valves.OLLAMA_API_URL, json=payload, timeout=120)
+        response.raise_for_status()
+        return response.json()["choices"][0]["message"]["content"].strip()
 
     def download_stations(self) -> list:
         """下載所有站點的即時資料"""
-        req = urllib.request.Request(self.valves.YOUBIKE_URL, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=30) as response:
-            return json.loads(response.read().decode('utf-8'))
+        response = requests.get(
+            self.valves.YOUBIKE_URL,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=30,
+        )
+        response.raise_for_status()
+        return response.json()
 
     async def pipe(
         self,

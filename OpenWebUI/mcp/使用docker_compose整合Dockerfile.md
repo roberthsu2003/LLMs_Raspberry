@@ -1,163 +1,103 @@
-# 使用 Docker Compose 整合 Dockerfile
+[課程總覽](../../README.md) › [MCP 總覽](./README.md) › 入門 03 用 Docker Compose 管理 mcpo
 
-## 📋 目錄
+**學習進度** ｜ [入門 01 讓模型查詢時間](./open-webui如何使用MCP.md) ｜ [入門 02 製作 mcpo 映像檔](./使用Dockerfile建立MCPO.md) ｜ **入門 03 用 Docker Compose 管理 mcpo** ｜ [入門 04 整合 Open WebUI 與 Cloudflare Tunnel](./整合使用open-webui和cloudflare_tunnel.md) ｜ [入門 05 同時使用多個工具](./同時安裝多個MCP_Server.md)
 
-- [前言](#前言)
-- [一、專案結構建議](#一專案結構建議)
-- [二、Dockerfile](#二dockerfile)
-- [三、docker-compose.yml](#三docker-composeyml)
-- [四、啟動方式](#四啟動方式)
-- [五、執行流程說明](#五執行流程說明)
-- [六、驗證服務](#六驗證服務)
+# 入門 03 用 Docker Compose 管理 mcpo
 
----
+**本章導覽** ｜ [認識專案檔案](#認識專案檔案) ｜ [啟動服務](#啟動服務) ｜ [常用指令](#常用指令) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 前言
+容器（Container）的名稱、網路與埠號（Port）都寫在指令裡，日後很難記得當初怎麼設定。**Docker Compose** 把這些設定存成一個檔案，用一個指令就能啟動或更新服務。
 
-這一步是把「單一容器」升級成「可管理的服務架構」。
+完整檔案放在[實作範例](./實作範例/使用docker_compose整合Dockerfile/README.md)。
 
-若你已經具備：
+## 認識專案檔案
 
-- ✅ Dockerfile（mcpo-server）
-- ✅ 固定的 network（webui-net）
-- ✅ 未來可能還要加入 Open-WebUI
-
-建議改用 `docker-compose.yml` 統一管理。
-
-## 下方是實作範例目錄連結
-
-[實作範例目錄連結](./實作範例/使用docker_compose整合Dockerfile)
----
-
-## 一、專案結構建議
-
-建議的專案目錄結構：
-
-```
-mcpo-project/
-├── docker-compose.yml
-└── mcpo/
-    └── Dockerfile
-```
-
----
-
-## 二、Dockerfile
-
-將 Dockerfile 放在 `mcpo/` 目錄內：
-
-```dockerfile
-FROM python:3.11-slim
-
-WORKDIR /app
-
-RUN pip install --no-cache-dir mcpo mcp-server-time
-
-EXPOSE 8000
-
-CMD ["mcpo", "--port", "8000", "--", "mcp-server-time", "--local-timezone=Asia/Taipei"]
-```
-
----
-
-## 三、docker-compose.yml(單獨建立mcpo容器)
-
-在專案根目錄建立 `docker-compose.yml`：
+| 檔案 | 用途 |
+| --- | --- |
+| [`docker-compose.yml`](./實作範例/使用docker_compose整合Dockerfile/docker-compose.yml) | 設定容器名稱、網路與埠號 |
+| [`mcpo/Dockerfile`](./實作範例/使用docker_compose整合Dockerfile/mcpo/Dockerfile) | 製作映像檔（Image），內容與上一章相同 |
 
 ```yaml
+name: mcpo-project # 專案名稱，資料夾名稱全是中文時必須自行指定
 
 services:
   mcpo:
     build: ./mcpo
     image: mcpo
     container_name: mcpo
-    ports:
-      - "8000:8000"
+    restart: always
     networks:
       - webui-net
+    ports:
+      - "8000:8000"
 
 networks:
   webui-net:
-    name: webui-net
-    driver: bridge
+    external: true # 使用事先建立的網路
 ```
 
-**說明：**
+| 設定 | 用途 |
+| --- | --- |
+| `name` | 專案名稱。省略時 Compose 會使用資料夾名稱 |
+| `build: ./mcpo` | 用 `mcpo` 資料夾內的 Dockerfile 製作映像檔 |
+| `image: mcpo` | 指定製作後的映像檔名稱 |
+| `restart: always` | Raspberry Pi 重新開機後自動啟動 |
+| `external: true` | 使用已經存在的網路，與 Open WebUI 相連 |
 
-- `image: mcpo`：只要有build就要指定映像名稱為 `mcpo`,如果沒有寫會產生檔案名稱為目錄名稱的映像
-- `build: ./mcpo`：指定 Dockerfile 所在目錄
-- `networks: webui-net`：與 Open-WebUI 使用相同網路，方便互通
-- `name: webui-net`：網路名稱固定為 `webui-net`，可與既有 Open-WebUI 共用
+## 啟動服務
 
----
-
-## 三、docker-compose.yml(整合open-webui,mcpo容器,cloudflare tunnel)
-
-[整合open-webui,mcpo容器,cloudflare tunnel](./整合使用open-webui和cloudflare_tunnel.md)
-
-
-## 四、啟動方式
-
-在專案根目錄執行：
+1. 移除先前用 `docker run` 建立的容器。
 
 ```bash
-docker compose up -d
+docker rm -f mcpo
 ```
 
-> **注意：** 新版 Docker 使用 `docker compose`（無連字號），而非 `docker-compose`。
+2. 從專案根目錄進入範例資料夾。
 
-### 若已修改 Dockerfile，需要重新建置
+```bash
+cd OpenWebUI/mcp/實作範例/使用docker_compose整合Dockerfile
+```
 
-不需手動刪除映像，執行：
+3. 製作映像檔並啟動。
 
 ```bash
 docker compose up -d --build
 ```
 
-`--build` 會強制重新建置映像後再啟動。
-
----
-
-## 五、執行流程說明
-
-當你執行 `docker compose up -d` 時，Docker 會依序進行：
-
-### Step 1：建立或取得 network
-
-若 `webui-net` 不存在，Compose 會自動建立；若已存在（例如由 Open-WebUI 建立），則直接使用。
-
-### Step 2：Build image
-
-等同於：
+4. 查看狀態。
 
 ```bash
-docker build -t mcpo-project-mcpo ./mcpo
+docker compose ps
 ```
 
-### Step 3：建立並啟動 container
+5. 在瀏覽器開啟 `http://<樹莓派IP>:8000/docs`。
 
-等同於：
+**預期結果**：`mcpo` 的狀態為 `Up`，頁面列出兩個時間工具。
 
-```bash
-docker run -d --name mcpo --network webui-net -p 8000:8000 mcpo-project-mcpo
-```
+## 常用指令
 
----
+以下指令都要在 `docker-compose.yml` 所在的資料夾執行。
 
-## 六、驗證服務
+| 想做的事 | 指令 |
+| --- | --- |
+| 查看最近的訊息 | `docker compose logs --tail 50 mcpo` |
+| 修改 `docker-compose.yml` 後套用 | `docker compose up -d` |
+| 修改 Dockerfile 後套用 | `docker compose up -d --build` |
+| 停止並移除容器 | `docker compose down` |
 
-### 檢查容器狀態
+> `docker compose restart` 只會重新啟動原有容器，不會套用修改後的設定檔。
 
-```bash
-docker ps
-```
+## 常見問題
 
-確認 `mcpo` 容器狀態為 `Up`。
+| 現象 | 處理方式 |
+| --- | --- |
+| `network webui-net declared as external, but could not be found` | 依照[準備步驟](./open-webui如何使用MCP.md#開始前的準備)建立網路 |
+| `container name "/mcpo" is already in use` | 執行 `docker rm -f mcpo` 後再啟動 |
+| `project name must not be empty` | 資料夾名稱全是中文。保留設定檔第一行的 `name` |
 
-### 使用瀏覽器驗證 Swagger UI
+## 自我檢核
 
-開啟：`http://<樹莓派IP>:8000/docs`
+- 能用 `docker compose up -d --build` 啟動時間工具。
+- 將主機埠號改成 `8010` 並套用後，`http://<樹莓派IP>:8010/docs` 可以開啟。
 
-應能看到 Swagger UI 介面，以及 `/get_current_time`、`/convert_time` 兩個 endpoint。
-
----
+[⬅️ 入門 02 製作 mcpo 映像檔](./使用Dockerfile建立MCPO.md) ｜ [🏠 回總覽](./README.md) ｜ [入門 04 整合 Open WebUI 與 Cloudflare Tunnel ➔](./整合使用open-webui和cloudflare_tunnel.md)

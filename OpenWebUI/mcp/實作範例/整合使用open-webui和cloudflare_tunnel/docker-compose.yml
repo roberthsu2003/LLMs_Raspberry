@@ -1,12 +1,15 @@
+name: mcp-webui # 專案名稱，資料夾名稱全是中文時必須自行指定
+
 services:
   mcpo:
     build: ./mcpo
     image: mcpo
     container_name: mcpo
-    ports:
-      - "8000:8000"
+    restart: always
     networks:
       - webui-net
+    ports:
+      - "8000:8000"
 
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
@@ -15,13 +18,13 @@ services:
     networks:
       - webui-net
     ports:
-      - "8080:8080" # 宿主機可用 http://localhost:8080 存取
+      - "8080:8080"
     volumes:
       - open-webui:/app/backend/data
     environment:
       OLLAMA_BASE_URL: http://host.docker.internal:11434
     extra_hosts:
-      - "host.docker.internal:host-gateway" # Linux/Raspberry Pi 需要這行才能解析
+      - "host.docker.internal:host-gateway" # 讓容器連到 Raspberry Pi 上的 Ollama
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -29,14 +32,12 @@ services:
     restart: unless-stopped
     networks:
       - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
-    # cloudflared 指向 open-webui 的服務名稱與 port
+    command: tunnel run --token ${CLOUDFLARE_TOKEN} # 權杖寫在 .env
 
 volumes:
   open-webui:
-    external: true
+    external: true # 使用事先建立的 Volume，保留原有帳號與對話
 
 networks:
   webui-net:
-    name: webui-net
-    driver: bridge
+    external: true # 使用事先建立的網路

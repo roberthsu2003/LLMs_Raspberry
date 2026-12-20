@@ -1,59 +1,24 @@
-# 同時安裝多個 MCP Server
+[課程總覽](../../README.md) › [MCP 總覽](./README.md) › 入門 05 同時使用多個工具
 
-## 📋 目錄
+**學習進度** ｜ [入門 01 讓模型查詢時間](./open-webui如何使用MCP.md) ｜ [入門 02 製作 mcpo 映像檔](./使用Dockerfile建立MCPO.md) ｜ [入門 03 用 Docker Compose 管理 mcpo](./使用docker_compose整合Dockerfile.md) ｜ [入門 04 整合 Open WebUI 與 Cloudflare Tunnel](./整合使用open-webui和cloudflare_tunnel.md) ｜ **入門 05 同時使用多個工具**
 
-- [前言](#前言)
-- [一、架構概念](#一架構概念)
-- [二、專案結構](#二專案結構)
-- [三、config.json](#三configjson)
-- [四、Dockerfile](#四dockerfile)
-- [五、compose.yaml](#五composeyaml)
-- [六、在 Open-WebUI 新增工具](#六在-open-webui-新增工具)
-- [七、啟動與驗證](#七啟動與驗證)
+# 入門 05 同時使用多個工具
 
----
+**本章導覽** ｜ [認識設定檔](#認識設定檔) ｜ [啟動服務](#啟動服務) ｜ [連接 Open WebUI](#連接-open-webui) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 前言
+出差前想同時確認當地時間與天氣，就需要兩個工具。mcpo 可以讀取一份 `config.json`，在同一個容器（Container）中啟動多個 **模型上下文協定（MCP）** 伺服器（Server），再用不同路徑分開。
 
-當你需要**多種 MCP 工具**（例如時間查詢 + 天氣查詢）時，可透過 **一個映像、一個容器** 的方式部署。
+![同一個 mcpo 用 /time 與 /weather 兩個路徑，分別連到時間工具與天氣工具](./images/multi-server.svg)
 
-單一 mcpo 容器透過 `config.json` 配置多個 MCP Server，對應不同的工具端點，由 Open-WebUI 外部工具統一連線。
+## 認識設定檔
 
-## 下方是實作範例目錄連結
+完整檔案放在[實作範例](./實作範例/同時安裝多個MCP_Server/README.md)。
 
-[實作範例目錄連結](./實作範例/同時安裝多個MCP_Server)
-
----
-
-## 一、架構概念
-
-```
-Open-WebUI
-    └── 外部工具 → http://mcpo:8000
-                      ├── time   （時間相關）
-                      └── weather（天氣相關）
-```
-
-**重點：** 一個 mcpo 容器透過 config.json 同時載入多個 MCP Server，對外使用單一埠號 8000。
-
----
-
-## 二、專案結構
-
-```
-同時安裝多個MCP_Server/
-├── compose.yaml
-├── .env
-└── mcpo/
-    ├── Dockerfile
-    └── config.json
-```
-
----
-
-## 三、config.json
-
-透過 `config.json` 定義多個 MCP Server，每個 server 對應一組 `command` 與 `args`：
+| 檔案 | 用途 |
+| --- | --- |
+| [`compose.yaml`](./實作範例/同時安裝多個MCP_Server/compose.yaml) | 啟動 Open WebUI、mcpo 與 Cloudflare Tunnel |
+| [`mcpo-server/Dockerfile`](./實作範例/同時安裝多個MCP_Server/mcpo-server/Dockerfile) | 安裝兩個工具 |
+| [`mcpo-server/config.json`](./實作範例/同時安裝多個MCP_Server/mcpo-server/config.json) | 列出要啟動的工具 |
 
 ```json
 {
@@ -70,132 +35,87 @@ Open-WebUI
 }
 ```
 
-| Server 名稱 | 模組 | 說明 |
-|-------------|------|------|
-| time | mcp_server_time | 取得目前時間、時間轉換（台北時區） |
-| weather | mcp_weather_server | 天氣查詢 |
+- `time` 與 `weather` 是自訂名稱，會成為網址的一部分。
+- `command` 與 `args` 合起來，就是啟動工具的指令。
+- 安裝新工具時，要同時修改 Dockerfile 的套件清單與 `config.json`。
 
----
-
-## 四、Dockerfile
-
-在 Dockerfile 中安裝 mcpo 與所需 MCP Server 套件，並複製 config.json：
+Dockerfile 最後一行改用 `--config` 讀取這份清單。
 
 ```dockerfile
 FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY config.json /app/config.json
+# "mcp<2" 限制版本，避免裝到 mcpo 尚未支援的新版
+RUN pip install --no-cache-dir "mcp<2" mcpo mcp-server-time mcp_weather_server
 
-# 安裝 mcpo 與多個 MCP Server
-RUN pip install --no-cache-dir mcpo mcp-server-time mcp_weather_server
+COPY config.json .
 
 EXPOSE 8000
 
 CMD ["mcpo", "--port", "8000", "--config", "/app/config.json"]
 ```
 
----
+## 啟動服務
 
-## 五、compose.yaml
+1. 停止上一章的服務。在上一章的範例資料夾執行下列指令。
 
-```yaml
-services:
-  mcpo:
-    build: ./mcpo
-    image: mcpo
-    container_name: mcpo
-    ports:
-      - "8000:8000"
-    networks:
-      - webui-net
-
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8080:8080" # 宿主機可用 http://localhost:8080 存取
-    volumes:
-      - open-webui:/app/backend/data
-    environment:
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
-    extra_hosts:
-      - "host.docker.internal:host-gateway" # Linux/Raspberry Pi 需要這行才能解析
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: cloudflared
-    restart: unless-stopped
-    networks:
-      - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
-
-volumes:
-  open-webui:
-    external: true
-
-networks:
-  webui-net:
-    name: webui-net
-    driver: bridge
+```bash
+docker compose down
 ```
 
-**說明：**
+2. 從專案根目錄進入本章的範例資料夾。
 
-| 服務 | 容器名稱 | 主機埠 | 說明 |
-|------|----------|--------|------|
-| mcpo | mcpo | 8000 | 單一容器載入多個 MCP Server（time、weather） |
-| open-webui | open-webui | 8080 | Open-WebUI 主程式 |
-| cloudflared | cloudflared | - | Cloudflare Tunnel 對外連線 |
+```bash
+cd OpenWebUI/mcp/實作範例/同時安裝多個MCP_Server
+```
 
-> 容器之間透過 **服務名稱** 互連，Open-WebUI 使用 `http://mcpo:8000` 即可存取所有 MCP 工具。
+3. 啟動 Open WebUI 與 mcpo。
 
----
+```bash
+docker compose up -d --build open-webui mcpo
+```
 
-## 六、在 Open-WebUI 新增工具
+需要對外連線時，先依照[上一章的說明](./整合使用open-webui和cloudflare_tunnel.md#設定-cloudflare-tunnel)建立 `.env`，再執行 `docker compose up -d --build`。
 
-**設定位置：** Open-WebUI → 管理員控制台 → 設定 → 外部工具
+4. 分別開啟下列網址。
 
-新增一個工具即可（因多個 MCP Server 都在同一端點）：
+- `http://<樹莓派IP>:8000/time/docs`
+- `http://<樹莓派IP>:8000/weather/docs`
+
+**預期結果**：時間頁面有 `/get_current_time`，天氣頁面有 `/get_current_weather`。
+
+> `http://<樹莓派IP>:8000/docs` 不會列出工具，這是正常現象。每個工具的說明都在自己的路徑下。
+
+## 連接 Open WebUI
+
+依照[連接 Open WebUI](./open-webui如何使用MCP.md#連接-open-webui)的步驟，新增兩個類型為 `OpenAPI` 的連線。原本指向 `http://mcpo:8000` 的連線可以刪除。
 
 | 名稱 | URL | 描述 |
-|------|-----|------|
-| mcp-tools | `http://mcpo:8000/time` | 時間查詢 |
-| mcp-tools | `http://mcpo:8000/weather` | 天氣查詢 |
----
+| --- | --- | --- |
+| `時間工具` | `http://mcpo:8000/time` | 取得目前時間與換算時區 |
+| `天氣工具` | `http://mcpo:8000/weather` | 查詢各地天氣與空氣品質 |
 
-## 七、啟動與驗證
+Open WebUI 使用主機網路時，將 `mcpo` 改成 `127.0.0.1`。
 
-### 啟動服務
+在對話中開啟兩個工具，輸入 `我明天要去東京出差，請用工具查詢東京現在的時間與天氣。`
 
-```bash
-docker compose up -d --build
-```
+**預期結果**：工具呼叫紀錄同時出現時間與天氣工具，回答包含東京時間與氣溫。
 
-> 若已修改 Dockerfile 或 config.json，加上 `--build` 可強制重新建置映像。
+> 開啟太多工具會增加模型的負擔，也容易選錯。每次對話只開啟需要的工具。
 
-### 驗證
+## 常見問題
 
-**1. 檢查容器狀態：**
+| 現象 | 處理方式 |
+| --- | --- |
+| 修改 `config.json` 後沒有變化 | 檔案已複製進映像檔（Image），請執行 `docker compose up -d --build mcpo` |
+| mcpo 無法啟動並出現 `JSON` 錯誤 | 檢查逗號與引號。最後一個項目後方不可有逗號 |
+| 天氣工具沒有資料 | 確認 Raspberry Pi 能連上網際網路，再到 `/weather/docs` 單獨測試 |
 
-```bash
-docker ps
-```
+## 自我檢核
 
-確認 `mcpo` 為 `Up`。
+- 兩個 `/docs` 頁面都能成功執行工具。
+- 一次提問能取得時間與天氣。
+- 能指出新增第三個工具時要修改哪兩個檔案。
 
-**2. 使用瀏覽器驗證：**
-
-- MCP 工具：`http://<樹莓派IP>:8000/docs`
-
-**3. 在 Open-WebUI 中測試：**
-
-於對話中詢問「現在台北時間幾點？」或「台北明天天氣如何？」，模型應能呼叫對應工具並回覆。
-
----
-
-
+[⬅️ 入門 04 整合 Open WebUI 與 Cloudflare Tunnel](./整合使用open-webui和cloudflare_tunnel.md) ｜ [🏠 回總覽](./README.md) ｜ [自訂 00 認識 FastMCP ➔](./自訂MCP_00_認識FastMCP.md)

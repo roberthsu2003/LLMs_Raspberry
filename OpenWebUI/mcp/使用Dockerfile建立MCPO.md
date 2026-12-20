@@ -1,125 +1,84 @@
-# 使用 Dockerfile 建立 MCPO 工具伺服器
+[課程總覽](../../README.md) › [MCP 總覽](./README.md) › 入門 02 製作 mcpo 映像檔
 
-## 📋 目錄
+**學習進度** ｜ [入門 01 讓模型查詢時間](./open-webui如何使用MCP.md) ｜ **入門 02 製作 mcpo 映像檔** ｜ [入門 03 用 Docker Compose 管理 mcpo](./使用docker_compose整合Dockerfile.md) ｜ [入門 04 整合 Open WebUI 與 Cloudflare Tunnel](./整合使用open-webui和cloudflare_tunnel.md) ｜ [入門 05 同時使用多個工具](./同時安裝多個MCP_Server.md)
 
-- [為什麼要用 Dockerfile？](#為什麼要用-dockerfile)
-- [一、撰寫 Dockerfile](#一撰寫-dockerfile)
-- [二、建置 Image](#二建置-image)
-- [三、執行 Container](#三執行-container)
+# 入門 02 製作 mcpo 映像檔
 
----
+**本章導覽** ｜ [撰寫 Dockerfile](#撰寫-dockerfile) ｜ [製作映像檔](#製作映像檔) ｜ [啟動容器](#啟動容器) ｜ [自己改改看](#自己改改看) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 前言：從 docker run 到 Dockerfile
+上一章用一長串 `docker run` 指令啟動工具，每次建立容器（Container）都要重新安裝套件，同事也很難照著重做。本章把安裝步驟寫進 **Dockerfile**，製作可以重複使用的 **映像檔（Image）**。
 
-若你曾經用以下指令啟動 mcpo：
+![Dockerfile 經 docker build 製成映像檔，再用 docker run 建立容器](./images/docker-build.svg)
+
+| 比較 | 直接使用 `docker run` 安裝 | 使用 Dockerfile |
+| --- | --- | --- |
+| 安裝套件 | 每次建立容器都要下載 | 只在製作映像檔時下載 |
+| 保存步驟 | 指令容易遺失 | 檔案可納入版本控制 |
+| 分享給同事 | 要複製整段指令 | 提供一個檔案即可 |
+
+第一次接觸 Dockerfile，可先閱讀[Dockerfile 使用方法說明](../../Docker/DockerFile說明.md)。
+
+## 撰寫 Dockerfile
+
+1. 建立專案資料夾並進入。
 
 ```bash
-docker run -d \
-  --name mcpo \
-  --network webui-net \
-  -p 8000:8000 \
-  python:3.11 \
-  sh -c "pip install --no-cache-dir mcpo mcp-server-time && \
-         mcpo --port 8000 -- mcp-server-time --local-timezone=Asia/Taipei"
+mkdir -p ~/mcpo-server
+cd ~/mcpo-server
 ```
 
-這段指令其實做了三件事：
+2. 開啟新檔案。
 
-1. 使用 `python:3.11` 作為基礎映像
-2. 在容器啟動時安裝 `mcpo` 與 `mcp-server-time`
-3. 啟動 mcpo，並掛載 `mcp-server-time` 作為 MCP Server
-
-接下來我們把它改寫成 **Dockerfile** 的方式，方便版本控制與重複建置。
-
----
-
-## 為什麼要用 Dockerfile？
-
-| docker run | Dockerfile |
-|------------|------------|
-| 一次性執行，難以重現 | 可版本控制（如 Git） |
-| 無法重建相同環境 | 可重複建置相同映像 |
-| 指令長、不易閱讀 | 架構清晰，步驟分明 |
-| 難以維護與分享 | 可上傳 GitHub，方便協作 |
-
-![](./images/pic4.png)
-
----
-
-## 一、撰寫 Dockerfile
-
-## Dockerfile使用方法說明,請參考下面連結:
-
-[Dockerfile使用方法說明](../../Docker/DockerFile說明.md)
-
-### 步驟 1：建立專案目錄
-
-建立一個資料夾，例如：
-
-```
-mcpo-server/
- └── Dockerfile
+```bash
+nano Dockerfile
 ```
 
-### 步驟 2：撰寫 Dockerfile 內容
+3. 貼上下列內容。
 
 ```dockerfile
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# 安裝 mcpo 與 mcp-server-time
-RUN pip install --no-cache-dir mcpo mcp-server-time
+# "mcp<2" 限制版本，避免裝到 mcpo 尚未支援的新版
+RUN pip install --no-cache-dir "mcp<2" mcpo mcp-server-time
 
-# 對外開放 8000 埠
 EXPOSE 8000
 
-# 啟動 mcpo，並掛載 mcp-server-time
 CMD ["mcpo", "--port", "8000", "--", "mcp-server-time", "--local-timezone=Asia/Taipei"]
 ```
 
-**說明：**
+4. 按 `Ctrl + O` 與 `Enter` 儲存，再按 `Ctrl + X` 離開。
 
-- `python:3.11-slim` 比 `python:3.11` 體積更小，適合部署
-- `EXPOSE 8000` 標示此映像使用 8000 埠
-- `CMD` 使用 JSON 陣列格式，為 Docker 推薦的寫法
+### 讀懂 Dockerfile
 
----
+| 指令 | 用途 | 何時需要修改 |
+| --- | --- | --- |
+| `FROM` | 選擇已安裝 Python 的基礎映像檔。`slim` 版本體積較小 | 通常不改 |
+| `WORKDIR` | 設定容器內的工作資料夾 | 通常不改 |
+| `RUN` | 製作映像檔時安裝套件 | 加入其他 MCP 工具時 |
+| `EXPOSE` | 標示服務使用的埠號（Port），不會自動對外開放 | 更換容器埠號時 |
+| `CMD` | 容器啟動時執行的指令 | 更換工具或時區時 |
 
-## 二、建置 Image
-
-在 `mcpo-server` 目錄下執行：
+## 製作映像檔
 
 ```bash
 docker build -t mcpo-server .
 ```
 
-**參數說明：**
+`-t` 指定映像檔名稱，最後的 `.` 表示 Dockerfile 在目前的資料夾。
 
-| 參數 | 說明 |
-|------|------|
-| `-t mcpo-server` | 指定映像名稱為 `mcpo-server` |
-| `.` | 指定 Dockerfile 所在目錄（當前目錄） |
+**預期結果**：執行 `docker image ls mcpo-server` 能看到剛製作的映像檔。
 
----
+## 啟動容器
 
-## 三、執行 Container
-
-### 步驟 1：確認網路存在
-
-確認 `webui-net` 網路是否存在（Open-WebUI 通常會建立此網路）：
+1. 移除上一章的容器。
 
 ```bash
-docker network ls
+docker rm -f mcpo
 ```
 
-若沒有 `webui-net`，請手動建立：
-
-```bash
-docker network create webui-net
-```
-
-### 步驟 2：啟動容器
+2. 用新的映像檔建立容器。
 
 ```bash
 docker run -d \
@@ -129,26 +88,32 @@ docker run -d \
   mcpo-server
 ```
 
-### 步驟 3：確認服務正常
-
-**檢查容器狀態：**
+3. 查看容器狀態。
 
 ```bash
-docker ps
+docker ps --filter name=mcpo
 ```
 
-### 使用docker exec 驗証是否有建立/app目錄
+4. 在瀏覽器開啟 `http://<樹莓派IP>:8000/docs`。
 
-```bash
-docker exec -it mcpo /bin/bash
-```
+**預期結果**：狀態為 `Up`，頁面列出 `/get_current_time` 與 `/convert_time`。容器名稱沒有改變，Open WebUI 的連線設定可直接沿用。
 
-```bash
-ls /app
-```
+## 自己改改看
 
-**使用瀏覽器驗證：**
+將 `--local-timezone` 改成 `Asia/Tokyo`，重新製作映像檔並建立容器。在 `/docs` 展開 `/get_current_time`，`timezone` 的說明文字應出現 `Asia/Tokyo`。確認後再改回台北。
 
-開啟 `http://<樹莓派IP>:8000/docs`，應能看到 Swagger UI 介面及 `/get_current_time`、`/convert_time` 兩個 endpoint。
+## 常見問題
 
----
+| 現象 | 處理方式 |
+| --- | --- |
+| `failed to read dockerfile` | 用 `ls` 確認檔名是 `Dockerfile`，沒有 `.txt` |
+| `network webui-net not found` | 依照[上一章的準備步驟](./open-webui如何使用MCP.md#開始前的準備)建立網路 |
+| 容器啟動後隨即停止 | 執行 `docker logs mcpo` 查看錯誤訊息 |
+| 修改 Dockerfile 後沒有變化 | 重新執行 `docker build`，再刪除並建立容器 |
+
+## 自我檢核
+
+- 能用自己製作的映像檔啟動時間工具。
+- 能說明 `RUN` 與 `CMD` 分別在什麼時候執行。
+
+[⬅️ 入門 01 讓模型查詢時間](./open-webui如何使用MCP.md) ｜ [🏠 回總覽](./README.md) ｜ [入門 03 用 Docker Compose 管理 mcpo ➔](./使用docker_compose整合Dockerfile.md)

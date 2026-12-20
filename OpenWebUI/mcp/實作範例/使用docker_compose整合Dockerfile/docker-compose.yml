@@ -1,15 +1,16 @@
+name: mcpo-project # 專案名稱，資料夾名稱全是中文時必須自行指定
 
 services:
   mcpo:
     build: ./mcpo
     image: mcpo
     container_name: mcpo
-    ports:
-      - "8000:8000"
+    restart: always
     networks:
       - webui-net
+    ports:
+      - "8000:8000"
 
 networks:
   webui-net:
-    name: webui-net
-    driver: bridge
+    external: true # 使用事先建立的網路

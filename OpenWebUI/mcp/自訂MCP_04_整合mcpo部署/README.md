@@ -1,245 +1,159 @@
-# 自訂 MCP Server（四）：整合 mcpo 部署
+[課程總覽](../../../README.md) › [MCP 總覽](../README.md) › 自訂 04 部署與維護
 
-## 📋 目錄
+**學習進度** ｜ [自訂 00 認識 FastMCP](../自訂MCP_00_認識FastMCP.md) ｜ [自訂 01 第一個自訂工具](../自訂MCP_01_第一個自訂工具/README.md) ｜ [自訂 02 呼叫外部 API](../自訂MCP_02_呼叫外部API/README.md) ｜ [自訂 03 整合資料庫](../自訂MCP_03_整合資料庫/README.md) ｜ **自訂 04 部署與維護** ｜ [規劃 選擇 MCP 架構](../MCP_Server_架構規劃.md)
 
-- [範例檔](#範例檔)
-- [前言](#前言)
-- [一、專案結構](#一專案結構)
-- [二、mcpo Dockerfile](#二mcpo-dockerfile)
-- [三、docker-compose 設定](#三docker-compose-設定)
-- [uv 開發環境](#uv-開發環境)
-- [四、啟動與驗證](#四啟動與驗證)
-- [五、Open-WebUI 連線設定](#五open-webui-連線設定)
-- [Debug 與測試](#debug-與測試)
-- [六、常見問題](#六常見問題)
+# 自訂 04 部署與維護
 
----
+**本章導覽** ｜ [認識部署設定](#認識部署設定) ｜ [啟動並驗收](#啟動並驗收) ｜ [更新工具](#更新工具) ｜ [加上 API 金鑰](#加上-api-金鑰) ｜ [不經過 mcpo 直接連線](#不經過-mcpo-直接連線) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 範例檔
+工具寫好後，還要能在重新開機後自動啟動、方便更新，並避免不相關的人使用。本章以 `hello` 與 `add` 為例，說明部署設定與日常維護。前兩章的工具也適用相同做法。
 
-本範例完整檔案位於 [範例檔](./範例檔/) 資料夾，**架構與主專案一致**：
+## 認識部署設定
 
-```
-範例檔/
-├── docker-compose.yml
-├── .env
-└── mcpo-custom/
-    ├── Dockerfile
-    ├── requirements.txt
-    ├── server.py
-    └── test_tools.py
-```
+| 檔案 | 用途 |
+| --- | --- |
+| [`docker-compose.yml`](./範例檔/docker-compose.yml) | 設定服務、網路與啟動指令 |
+| [`mcpo-custom/Dockerfile`](./範例檔/mcpo-custom/Dockerfile) | 安裝套件並複製程式 |
+| [`mcpo-custom/requirements.txt`](./範例檔/mcpo-custom/requirements.txt) | 套件清單 |
+| [`mcpo-custom/server.py`](./範例檔/mcpo-custom/server.py) | 工具本身 |
 
-| 檔案 | 說明 |
-|------|------|
-| [docker-compose.yml](./範例檔/docker-compose.yml) | 整合 open-webui、mcpo-custom、cloudflared |
-| [mcpo-custom/requirements.txt](./範例檔/mcpo-custom/requirements.txt) | Python 依賴（mcp、mcpo） |
-| [mcpo-custom/server.py](./範例檔/mcpo-custom/server.py) | MCP Server 主程式（hello、add 工具） |
-| [mcpo-custom/Dockerfile](./範例檔/mcpo-custom/Dockerfile) | mcpo 部署用映像 |
-| [mcpo-custom/test_tools.py](./範例檔/mcpo-custom/test_tools.py) | 本機測試腳本 |
-
-> 可直接複製 `範例檔/` 至你的 `Docker_compose快速部署open-webui/` 專案，或將 `mcpo-custom/` 與 `docker-compose.yml` 合併至既有專案。
-
----
-
-## 前言
-
-本階段目標：將自訂的 `server.py` 透過 **mcpo** 整合到 Docker 環境，並在 Open-WebUI 中啟用。
-
-關鍵指令：
-
-```
-mcpo --port 8000 -- python server.py
-```
-
-mcpo 會以 stdio 模式啟動你的 MCP Server，並將其轉成 HTTP 服務。
-
----
-
-## 一、專案結構
-
-```
-範例檔/
-├── docker-compose.yml
-├── .env
-└── mcpo-custom/
-    ├── Dockerfile
-    ├── requirements.txt
-    ├── server.py
-    └── test_tools.py
-```
-
----
-
-## 二、mcpo Dockerfile
-
-`mcpo-custom/Dockerfile` 套件從 `requirements.txt` 安裝，映像內不含啟動指令（由 docker-compose 的 `command` 覆寫）：
-
-```dockerfile
-FROM python:3.11-slim
-
-WORKDIR /app
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY server.py .
-
-EXPOSE 8000
-```
-
-### 進階：若完成階段二、三，需額外套件
-
-若 `server.py` 有使用 `requests`、`psycopg2-binary` 等，請在 `requirements.txt` 加入對應套件：
-
-```
-mcp
-mcpo
-requests
-psycopg2-binary
-```
-
----
-
-## 三、docker-compose 設定
-
-在 `docker-compose.yml` 中新增 `mcpo-custom` service：
+自訂工具的服務設定如下。
 
 ```yaml
-mcpo-custom:
-  build: ./mcpo-custom
-  image: mcpo-custom
-  container_name: mcpo-custom
-  restart: always
-  networks:
-    - webui-net
-  ports:
-    - "8003:8000"
-  command: >
-    mcpo --port 8000 --
-    python server.py
+  mcpo-custom:
+    build: ./mcpo-custom
+    image: mcpo-custom
+    container_name: mcpo-custom
+    restart: always
+    networks:
+      - webui-net
+    ports:
+      - "8003:8000" # 左邊是 Raspberry Pi 的埠號，右邊是容器內的埠號
+    command: >
+      mcpo --port 8000 --
+      python server.py
 ```
 
-### 說明
+- `command` 中的 `--` 前面是 mcpo 的設定，後面是啟動工具的指令。
+- `>` 會把下方幾行合併成一行，方便閱讀較長的指令。
+- `networks` 讓 Open WebUI 能用 `mcpo-custom` 這個名稱連線。
 
-| 項目 | 說明 |
-|------|------|
-| `build: ./mcpo-custom` | 以 mcpo-custom 目錄建置映像 |
-| `ports: 8003:8000` | 主機 8003 對應容器 8000 |
-| `command` | mcpo 以 stdio 模式執行 `python server.py` |
+## 啟動並驗收
 
-> **進階：** 若希望修改程式後重啟即可生效（無需重建映像），可加入 volume 掛載：`volumes: - ./mcpo-custom:/app`
-
----
-
-## uv 開發環境
-
-若使用 **uv** 建立虛擬環境進行本機開發，可參考：[uv 開發環境](./uv開發環境.md)
-
-該文件包含：uv 安裝、建立 `.venv`、安裝依賴、啟動與驗證等完整步驟。
-
----
-
-## 四、啟動與驗證
-
-### 4.1 啟動服務
+1. 若上一個自訂工具範例仍在執行，先到該範例的資料夾執行 `docker compose rm -sf mcpo-custom`，避免容器（Container）名稱重複。
+2. 從專案根目錄進入範例資料夾。
 
 ```bash
-cd 範例檔
-docker compose up -d --build
+cd OpenWebUI/mcp/自訂MCP_04_整合mcpo部署/範例檔
 ```
 
-### 4.2 檢查容器
+3. 啟動工具。
 
 ```bash
-docker ps
+docker compose up -d --build mcpo-custom
 ```
 
-確認 `mcpo-custom` 狀態為 `Up`。
+4. 開啟 `http://<樹莓派IP>:8003/docs`，測試 `/add`。
+5. 在 Open WebUI 的 **管理員控制台 → 設定 → 外掛功能** 新增類型為 `OpenAPI` 的連線。
 
-### 4.3 Swagger UI 測試
+| Open WebUI 的安裝方式 | URL |
+| --- | --- |
+| 橋接網路（Bridge Network） | `http://mcpo-custom:8000` |
+| 主機網路 | `http://127.0.0.1:8003` |
 
-開啟：`http://localhost:8003/docs`
+6. 在新對話啟用工具，輸入 `請用工具計算 3 加 5。`
 
-應能看到工具列表（如 `hello`、`add` 等）及對應的 API 端點。
+**預期結果**：工具呼叫紀錄顯示 `add`，回答為 `8`。
 
----
+## 更新工具
 
-## 五、Open-WebUI 連線設定
+| 修改內容 | 執行指令 |
+| --- | --- |
+| `server.py`、`requirements.txt` 或 Dockerfile | `docker compose up -d --build mcpo-custom` |
+| `docker-compose.yml` 或 `.env` | `docker compose up -d mcpo-custom` |
+| 只想重新啟動，沒有修改設定 | `docker compose restart mcpo-custom` |
 
-### 5.1 新增 MCP Provider
+<details>
+<summary>開發時讓容器直接讀取 <code>server.py</code></summary>
 
-路徑：**管理員控制台 → 設定 → 外部工具**
+在 `mcpo-custom` 服務加入 `volumes`，將程式資料夾掛載到容器內。
 
-新增工具：
+```yaml
+    volumes:
+      - ./mcpo-custom:/app
+```
 
-| 名稱 | URL |
-|------|-----|
-| mcp-custom | `http://mcpo-custom:8000` |
+先執行 `docker compose up -d mcpo-custom` 套用。之後修改 `server.py`，只要執行 `docker compose restart mcpo-custom`。新增套件時仍須重新製作映像檔（Image）。
 
-> 使用**容器名稱** `mcpo-custom`，同一 Docker 網路內可互相解析。
+</details>
 
-### 5.2 測試
+## 加上 API 金鑰
 
-在對話中輸入：
+範例沒有設定 **應用程式介面（API）** 金鑰（Key），同一個網路內的人都能呼叫 8003 的工具。工具會讀取公司資料時，請加上金鑰。
 
-> 請幫我用工具加總 3 + 5
-
-模型應會呼叫 `add` 工具並回傳結果。
-
----
-
-## 六、常見問題
-
-### 工具未被呼叫
-
-- 確認 Open-WebUI 外部工具 URL 為 `http://mcpo-custom:8000`
-- 確認 `mcpo-custom` 與 `open-webui` 在同一網路 `webui-net`
-
-### 容器無法啟動
+1. 產生一組隨機文字。
 
 ```bash
-docker compose logs mcpo-custom
+openssl rand -hex 24
 ```
 
-檢查是否為 Python 語法錯誤或缺少套件。
+2. 執行 `cp .env.example .env` 建立設定檔。已有 `.env` 時略過。
+3. 在 `.env` 加入下列內容，替換成剛才產生的文字。
 
-### 修改 server.py 後無效
+```text
+MCPO_API_KEY=貼上隨機文字
+```
 
-若無 volume 掛載，需重建映像：
+4. 修改 `docker-compose.yml` 的 `command`。
+
+```yaml
+    command: >
+      mcpo --port 8000 --api-key ${MCPO_API_KEY} --
+      python server.py
+```
+
+5. 執行 `docker compose up -d mcpo-custom`。
+6. 在 Open WebUI 編輯連線，將「驗證」改成 `Bearer`，並填入相同金鑰。
+
+**預期結果**：沒有金鑰時呼叫工具會得到 `401`，Open WebUI 則能正常使用。`/docs` 仍可查看工具名稱，因此名稱與說明中不要放入機密。
+
+使用橋接網路時，測試完成後可以刪除 `ports` 設定。Open WebUI 仍能透過 `webui-net` 連線，其他電腦則無法直接連到工具。
+
+## 不經過 mcpo 直接連線
+
+Open WebUI 也能直接連接支援 `Streamable HTTP` 的 **模型上下文協定（MCP）** 伺服器（Server）。範例已準備選用服務 `mcp-direct`，使用同一份 `server.py`。
+
+1. 啟動服務。
 
 ```bash
-docker compose up -d --build
+docker compose --profile direct up -d --build mcp-direct
 ```
 
-若有 volume 掛載，重啟容器即可：
+2. 在 Open WebUI 新增連線，類型選擇 `MCP`。
+3. URL 填入 `http://mcp-direct:8000/mcp`，結尾的 `/mcp` 不可省略。
+4. 點選「驗證連線」並儲存。
 
-```bash
-docker compose restart mcpo-custom
-```
+**預期結果**：在新對話啟用這個連線後，模型能使用 `add`。
 
-### 埠號衝突
+這項服務沒有開放主機的埠號（Port），只適用於橋接網路。`/mcp` 不是網頁，用瀏覽器開啟時顯示錯誤是正常的。mcpo 與直接連線擇一使用即可，避免模型看到兩組相同工具。
 
-若 8003 已被佔用，可改成 `8004:8000` 等，並在 Open-WebUI 中仍使用 `http://mcpo-custom:8000`（容器內部埠不需變）。
+[↑ 回到本章導覽](#自訂-04-部署與維護)
 
----
+## 常見問題
 
-## Debug 與測試
+| 現象 | 處理方式 |
+| --- | --- |
+| 工具沒有被呼叫 | 確認連線類型與網址正確，並已在對話中啟用工具 |
+| 容器不斷重新啟動 | 執行 `docker compose logs --tail 50 mcpo-custom` 查看錯誤 |
+| 修改後沒有變化 | 依照[更新工具](#更新工具)的表格執行對應指令 |
+| `port is already allocated` | 將 `8003:8000` 左邊改成其他號碼。橋接網路的連線網址不必修改 |
+| `cannot import name 'streamablehttp_client'` | 裝到不相容的 MCP 套件。確認 `requirements.txt` 寫成 `mcp<2`，再重新製作映像檔 |
+| `project name must not be empty` | 保留設定檔第一行的 `name`，因為 `範例檔` 資料夾名稱全是中文 |
 
-四種除錯與測試方式（直接呼叫工具、mcpo + Swagger UI、logging、MCP Client）請參考：[Debug 與測試](./Debug與測試.md)
+## 自我檢核
 
----
+- 重新啟動 Raspberry Pi 後，工具仍可使用。
+- 加上金鑰後，未授權的呼叫會得到 `401`。
+- 修改 `server.py` 後，知道該執行哪個指令。
 
-## 快速檢查清單
-
-- [ ] `mcpo-custom/server.py` 含 `@mcp.tool()` 與 `mcp.run()`
-- [ ] `mcpo-custom/requirements.txt` 至少包含 `mcp`、`mcpo`
-- [ ] `mcpo-custom/Dockerfile` 已安裝依賴
-- [ ] docker-compose 中 `command` 為 `mcpo --port 8000 -- python server.py`
-- [ ] `mcpo-custom` 加入 `webui-net`
-- [ ] Open-WebUI 新增外部工具 `http://mcpo-custom:8000`
-
----
-
-上一篇：[自訂MCP_03_整合資料庫](../自訂MCP_03_整合資料庫/README.md)  
-回目錄：[MCP README](../README.md)
+[⬅️ 自訂 03 整合資料庫](../自訂MCP_03_整合資料庫/README.md) ｜ [🏠 回總覽](../README.md) ｜ [規劃 選擇 MCP 架構 ➔](../MCP_Server_架構規劃.md)

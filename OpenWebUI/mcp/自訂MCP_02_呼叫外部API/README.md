@@ -1,328 +1,175 @@
-# 自訂 MCP Server（二）：呼叫外部 API
+[課程總覽](../../../README.md) › [MCP 總覽](../README.md) › 自訂 02 呼叫外部 API
 
-## 📋 目錄
+**學習進度** ｜ [自訂 00 認識 FastMCP](../自訂MCP_00_認識FastMCP.md) ｜ [自訂 01 第一個自訂工具](../自訂MCP_01_第一個自訂工具/README.md) ｜ **自訂 02 呼叫外部 API** ｜ [自訂 03 整合資料庫](../自訂MCP_03_整合資料庫/README.md) ｜ [自訂 04 部署與維護](../自訂MCP_04_整合mcpo部署/README.md) ｜ [規劃 選擇 MCP 架構](../MCP_Server_架構規劃.md)
 
-- [範例檔](#範例檔)
-- [前言](#前言)
-- [一、核心概念](#一核心概念)
-- [二、實作範例：天氣查詢](#二實作範例天氣查詢)
-- [三、錯誤處理](#三錯誤處理)
-- [四、API Key 管理（選用）](#四api-key-管理選用)
-- [uv 開發環境](#uv-開發環境)
-- [五、驗證與測試](#五驗證與測試)
-- [Debug 與測試](#debug-與測試)
-- [六、整合 mcpo 部署](#六整合-mcpo-部署)
-- [七、延伸練習](#七延伸練習)
+# 自訂 02 呼叫外部 API
 
----
+**本章導覽** ｜ [認識範例檔](#認識範例檔) ｜ [在本機測試](#在本機測試) ｜ [讀懂程式](#讀懂程式) ｜ [在 Open WebUI 使用](#在-open-webui-使用) ｜ [自己改改看](#自己改改看) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 範例檔
+業務同事每天出門前都要查各地天氣。本章製作天氣工具，由程式向 Open-Meteo 的 **應用程式介面（API）** 取得即時資料，再由模型整理成容易閱讀的回答。
 
-本範例完整檔案位於 [範例檔](./範例檔/) 資料夾，**架構與主專案一致**：
+![使用者詢問高雄天氣，模型呼叫 get_weather，工具向 Open-Meteo 取得資料後交給模型整理回答](../images/weather-tool.svg)
 
-```
-範例檔/
-├── docker-compose.yml
-├── .env
-└── mcpo-custom/
-    ├── Dockerfile
-    ├── requirements.txt
-    ├── server.py
-    └── test_tools.py
+Open-Meteo 的免費服務不需要註冊或金鑰（Key），適合練習。商業用途請先確認[使用條款](https://open-meteo.com/en/terms)。
+
+## 認識範例檔
+
+| 檔案 | 用途 |
+| --- | --- |
+| [`server.py`](./範例檔/mcpo-custom/server.py) | 天氣查詢工具 |
+| [`test_tools.py`](./範例檔/mcpo-custom/test_tools.py) | 查詢台北與高雄，確認連線正常 |
+| [`requirements.txt`](./範例檔/mcpo-custom/requirements.txt) | 比上一章多了負責連線的 `requests` |
+| [`docker-compose.yml`](./範例檔/docker-compose.yml) | 部署到 Docker |
+
+## 在本機測試
+
+1. 從專案根目錄進入程式資料夾。
+
+```bash
+cd OpenWebUI/mcp/自訂MCP_02_呼叫外部API/範例檔/mcpo-custom
 ```
 
-| 檔案 | 說明 |
-|------|------|
-| [docker-compose.yml](./範例檔/docker-compose.yml) | 整合 open-webui、mcpo-weather、cloudflared |
-| [mcpo-custom/requirements.txt](./範例檔/mcpo-custom/requirements.txt) | Python 依賴（mcp、mcpo、requests） |
-| [mcpo-custom/server.py](./範例檔/mcpo-custom/server.py) | MCP Server 主程式（get_weather 天氣查詢工具） |
-| [mcpo-custom/Dockerfile](./範例檔/mcpo-custom/Dockerfile) | mcpo 部署用映像 |
-| [mcpo-custom/test_tools.py](./範例檔/mcpo-custom/test_tools.py) | 本機測試腳本 |
+2. 依照 [uv 開發環境](./uv開發環境.md)安裝套件並啟用環境。
+3. 執行測試。
 
-> 可直接複製 `範例檔/` 至你的 `Docker_compose快速部署open-webui/` 專案，或將 `mcpo-custom/` 與 `docker-compose.yml` 合併至既有專案。
-
----
-
-## 前言
-
-本階段目標：讓 MCP 工具呼叫**外部 API**，取得即時資料。
-
-學習重點：
-
-- 使用 `requests` 呼叫 HTTP API
-- 錯誤處理與逾時設定
-- API Key 的環境變數管理（選用）
-
----
-
-## 一、核心概念
-
-```
-使用者：「台北現在天氣如何？」
-    │
-    ▼
-Open-WebUI + LLM 判斷需呼叫 MCP 工具
-    │
-    ▼
-MCP Tool：get_weather("台北")
-    │
-    ▼
-requests.get() → Open-Meteo API
-    │
-    ▼
-回傳結果給 LLM → 整理後回覆使用者
+```bash
+python test_tools.py
 ```
 
----
+**預期結果**：顯示台北與高雄的資料，格式類似 `台北目前氣溫約26.4°C,天氣代碼3`。數值會隨查詢時間改變。
 
-## 二、實作範例：天氣查詢
+## 讀懂程式
 
-### 2.1 專案結構
+完整內容在 [`server.py`](./範例檔/mcpo-custom/server.py)，可分成四個部分。
 
-```
-範例檔/
-├── docker-compose.yml   # 整合 open-webui、mcpo-weather、cloudflared
-└── mcpo-custom/
-    ├── Dockerfile       # 建置 MCPO + 自訂 tools
-    ├── server.py       # MCP 工具（天氣查詢）
-    └── test_tools.py   # 測試腳本
-```
-
-### 2.2 使用 Open-Meteo API（免 API Key）
-
-本範例使用 [Open-Meteo](https://open-meteo.com/) 免費天氣 API，無需註冊或 API Key。
-
-### 2.3 完整程式碼（server.py）
+**一、準備城市座標**。Open-Meteo 使用經緯度查詢，`CITY_MAP` 負責把城市名稱換成座標。
 
 ```python
-import requests
-from mcp.server.fastmcp import FastMCP
-
-mcp = FastMCP("Custom Tools")
-
-# 台灣城市經緯度對照
 CITY_MAP = {
     "台北": (25.0330, 121.5654),
-    "新北": (25.1124, 121.6062),
-    "桃園": (24.9700, 121.5350),
-    "台中": (24.1477, 120.6736),
-    "台南": (22.9964, 120.2271),
     "高雄": (22.6272, 120.3014),
-    "基隆": (25.1141, 121.7181),
-    "新竹": (24.8165, 120.9636),
-    "嘉義": (23.4789, 120.4605),
-    "宜蘭": (24.7019, 121.7817),
-    "苗栗": (24.7200, 120.5836),
-    "南投": (24.1648, 120.5921),
-    "彰化": (24.0401, 120.6423),
-    "雲林": (23.5401, 120.5049),
-    "嘉義縣": (23.4701, 120.5005),
-    "屏東": (22.7931, 120.6511),
-    "花蓮": (23.9605, 121.5906),
-    "台東": (22.9975, 121.5594),
-    "澎湖": (23.3576, 120.4531),
-    "金門": (24.4399, 118.5882),
-    "連江": (22.7723, 118.2144),
 }
-
-CITY_NAMES = tuple(CITY_MAP.keys())
-
-
-@mcp.tool()
-def get_weather(city: str) -> str:
-    """
-    查詢指定城市的天氣概況。
-    參數 city: 要查詢的城市名稱，應為台灣內部城市之一。
-    支援城市: 台北, 新北, 桃園, 台中, 台南, 高雄, 基隆, 新竹, 嘉義, 宜蘭, 苗栗, 南投, 彰化, 雲林, 嘉義縣, 屏東, 花蓮, 台東, 澎湖, 金門, 連江
-    """
-    if city not in CITY_MAP:
-        return f"不支援的城市:{city},只支援台灣的城市"
-
-    lat, lon = CITY_MAP[city]
-    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current_weather=true"
-
-    try:
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
-        data = response.json()
-        weather = data.get("current_weather", {})
-        temperature = weather.get("temperature", "N/A")
-        desc = weather.get("weathercode", 0)
-        return f"{city}目前氣溫約{temperature}°C,天氣代碼{desc}"
-    except Exception as e:
-        return f"查詢失敗:{e}"
-
-
-if __name__ == "__main__":
-    mcp.run()
 ```
 
-### 2.4 重點說明
+**二、說明工具用途**。範例在函式說明中列出支援的城市，模型才知道可以填入哪些名稱。
 
-| 項目 | 說明 |
-|------|------|
-| `timeout=10` | 避免長時間等待，逾時則拋出 `requests.Timeout` |
-| `response.raise_for_status()` | HTTP 4xx/5xx 時拋出 `requests.HTTPError` |
-| `except Exception` | 將例外轉成字串回傳，避免 MCP 呼叫失敗 |
-| `CITY_MAP` | 城市經緯度對照，Open-Meteo 需經緯度查詢 |
-
-> **天氣代碼**：Open-Meteo 的 `weathercode` 對應 WMO 標準（0=晴、1–3=多雲、45/48=霧、51–67=雨等），可依需求擴充為中文描述。
-
----
-
-## 三、錯誤處理
-
-建議模式：Tool 盡量回傳有意義的字串，而非拋出例外，讓 LLM 能向使用者說明狀況。
+**三、取得資料**。
 
 ```python
-try:
-    resp = requests.get(url, timeout=10)
-    resp.raise_for_status()
-    data = resp.json()
-    # 處理資料...
-    return result
+response = requests.get(url, timeout=10)
+response.raise_for_status()
+data = response.json()
+```
+
+- `timeout=10` 表示最多等待 10 秒，避免網站沒有回應時一直等下去。
+- `raise_for_status()` 在網站傳回錯誤時停止，避免把錯誤頁面當成天氣資料。
+
+**四、處理錯誤**。
+
+```python
 except requests.Timeout:
     return "查詢逾時，請稍後再試"
 except requests.RequestException as e:
-    return f"網路錯誤：{str(e)}"
-except (KeyError, ValueError) as e:
-    return f"資料解析失敗：{str(e)}"
+    # 只回傳錯誤類型，避免網址中的金鑰出現在對話裡
+    return f"無法取得天氣資料（{type(e).__name__}）"
 ```
 
----
+傳回清楚的文字後，模型就能向使用者說明狀況，而不會自行編造天氣。
 
-## 四、API Key 管理（選用）
+## 在 Open WebUI 使用
 
-若使用需 API Key 的服務（如 weatherapi.com、Twelve Data）：
+1. 在 Raspberry Pi 進入 `docker-compose.yml` 所在的 `範例檔` 資料夾。
+2. 啟動天氣工具。
 
-### 4.1 使用環境變數
+```bash
+docker compose up -d --build mcpo-weather
+```
+
+3. 開啟 `http://<樹莓派IP>:8001/docs`，確認列出 `/get_weather`。
+4. 在 Open WebUI 的 **管理員控制台 → 設定 → 外掛功能** 新增類型為 `OpenAPI` 的連線。橋接網路（Bridge Network）填入 `http://mcpo-weather:8000`，主機網路填入 `http://127.0.0.1:8001`。
+5. 開啟新對話並啟用工具，輸入 `我今天要去高雄拜訪客戶，請用工具查詢當地天氣。`
+
+**預期結果**：工具呼叫紀錄顯示 `get_weather`，參數為 `高雄`，回答的氣溫與紀錄相同。
+
+## 自己改改看
+
+模型可能誤解天氣代碼。請在程式中將代碼換成中文。
+
+1. 在 `CITY_MAP` 下方加入對照表。
+
+```python
+WEATHER_TEXT = {
+    0: "晴朗",
+    1: "大致晴朗",
+    2: "局部多雲",
+    3: "陰天",
+    45: "有霧",
+    61: "小雨",
+    63: "中雨",
+    65: "大雨",
+    95: "雷雨",
+}
+```
+
+2. 將回傳文字改成下列內容。
+
+```python
+return f"{city}目前氣溫約{temperature}°C，天氣{WEATHER_TEXT.get(desc, f'代碼 {desc}')}"
+```
+
+3. 再次執行 `python test_tools.py`，確認天氣以中文顯示。沒有列入的代碼會顯示原本的數字，可依 [Open-Meteo 文件](https://open-meteo.com/en/docs)補齊。
+4. 重新執行 `docker compose up -d --build mcpo-weather`。
+
+<details>
+<summary>改用需要金鑰的天氣服務</summary>
+
+金鑰不可寫在 `server.py`，請放進 `.env`，再由 Docker Compose 傳入容器（Container）。
+
+1. 執行 `cp .env.example .env`，在 `.env` 加入 `WEATHER_API_KEY=你的金鑰`。
+2. 在 `docker-compose.yml` 的 `mcpo-weather` 下方加入設定。
+
+```yaml
+    environment:
+      WEATHER_API_KEY: ${WEATHER_API_KEY}
+```
+
+3. 在程式中讀取金鑰，並先檢查是否已設定。
 
 ```python
 import os
 
 API_KEY = os.environ.get("WEATHER_API_KEY", "")
 
+
 @mcp.tool()
 def get_weather_pro(city: str) -> str:
+    """使用需要金鑰的服務查詢天氣。"""
     if not API_KEY:
-        return "請設定 WEATHER_API_KEY 環境變數"
-    url = f"https://api.weatherapi.com/v1/current.json?key={API_KEY}&q={city}"
-    # ...
+        return "尚未設定 WEATHER_API_KEY"
+    # 依服務的文件呼叫 API
+    return "請在此加入查詢程式"
 ```
 
-### 4.2 Docker 環境
+有些服務把金鑰放在網址中，錯誤訊息可能包含完整網址。請沿用範例的寫法，只傳回錯誤類型。
 
-在 docker-compose 中傳入：
+</details>
 
-```yaml
-mcpo-weather:
-  environment:
-    - WEATHER_API_KEY=${WEATHER_API_KEY}
-```
+[↑ 回到本章導覽](#自訂-02-呼叫外部-api)
 
----
+## 常見問題
 
-## uv 開發環境
+| 現象 | 處理方式 |
+| --- | --- |
+| `不支援的城市` | 使用 `CITY_MAP` 內的名稱。範例使用「台北」，不是「臺北」或「台北市」 |
+| `查詢逾時` 或 `無法取得天氣資料` | 確認 Raspberry Pi 能連上網際網路，稍後再試 |
+| 回答與工具結果不同 | 展開工具呼叫紀錄核對，並要求模型只依工具結果回答 |
 
-若使用 **uv** 建立虛擬環境進行本機開發，可參考：[uv 開發環境](./uv開發環境.md)
+更多檢查方式請看[除錯與測試](./Debug與測試.md)。
 
-該文件包含：uv 安裝、建立 `.venv`、安裝依賴、啟動與驗證等完整步驟。
+## 自我檢核
 
----
+- 查詢台北與高雄都能取得氣溫。
+- 查詢範例不支援的「東京」時，會看到清楚的說明。
+- 能指出金鑰應該放在哪裡。
 
-## 五、驗證與測試
-
-四種除錯與測試方式（直接呼叫工具、mcpo + Swagger UI、logging、MCP Client）請參考：[Debug 與測試](./Debug與測試.md)
-
-### 5.1 本機測試
-
-```bash
-cd 範例檔/mcpo-custom
-pip install -r requirements.txt
-python test_tools.py
-```
-
-`test_tools.py` 會呼叫 `get_weather(city="台北")` 並印出結果。
-
-### 5.2 在 Open-WebUI 測試
-
-部署完成後，可輸入：
-
-- 「台北現在天氣如何？」
-- 「查詢高雄的氣溫」
-
----
-
-## 六、整合 mcpo 部署
-
-將自訂 MCP Server 整合至 Docker 環境，讓 Open-WebUI 能呼叫。專案結構請參考上方 [範例檔](#範例檔)。
-
-### 6.1 mcpo-custom/Dockerfile
-
-套件從 `requirements.txt` 安裝，映像內不含啟動指令（由 docker-compose 的 `command` 覆寫）：
-
-```dockerfile
-FROM python:3.11-slim
-
-WORKDIR /app
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY server.py .
-
-EXPOSE 8000
-```
-
-> **說明：** `requirements.txt` 含 `mcp`（FastMCP）、`mcpo`（HTTP 橋接）與 `requests`（呼叫外部 API），所有依賴統一管理。啟動指令放在 docker-compose 的 `command`，方便之後覆寫或切換不同腳本，無需重建映像。
-
-### 6.2 docker-compose.yml 服務設定
-
-```yaml
-mcpo-weather:
-  build: ./mcpo-custom
-  container_name: mcpo-weather
-  restart: always
-  networks:
-    - webui-net
-  ports:
-    - "8001:8000"
-  command: >
-    mcpo --port 8000 --
-    python server.py
-```
-
-| 項目 | 說明 |
-|------|------|
-| `build: ./mcpo-custom` | 以 mcpo-custom 目錄建置映像 |
-| `8001:8000` | 主機 8001 對應容器 8000 |
-| `mcpo --port 8000 -- python server.py` | 啟動 MCPO，並執行自訂 tools |
-
-### 6.3 完整架構（docker-compose.yml）
-
-完整設定請參考 [範例檔/docker-compose.yml](./範例檔/docker-compose.yml)，包含 open-webui、mcpo-weather、cloudflared 服務。
-
-### 6.4 啟動與連線
-
-```bash
-cd 範例檔
-docker compose up -d --build
-```
-
-**Open-WebUI 設定**：管理員控制台 → 設定 → 外部工具 → 新增 `http://mcpo-weather:8000`
-
-> 完整說明與常見問題請參考 [自訂MCP_04_整合mcpo部署](../自訂MCP_04_整合mcpo部署/README.md)。
-
----
-
-## 七、延伸練習
-
-1. **串接其他天氣 API**：如 weatherapi.com（需 API Key）。
-2. **擴充天氣描述**：將 `weathercode` 轉成中文（晴、多雲、雨等）。
-3. **新增股票查詢**：使用 `yfinance` 查詢即時股價。
-4. **新增匯率查詢**：`get_exchange_rate(from_curr: str, to_curr: str)`。
-
----
-
-上一篇：[自訂MCP_01_第一個自訂工具](../自訂MCP_01_第一個自訂工具/README.md)  
-下一篇：[自訂MCP_03_整合資料庫](../自訂MCP_03_整合資料庫/README.md)
+[⬅️ 自訂 01 第一個自訂工具](../自訂MCP_01_第一個自訂工具/README.md) ｜ [🏠 回總覽](../README.md) ｜ [自訂 03 整合資料庫 ➔](../自訂MCP_03_整合資料庫/README.md)

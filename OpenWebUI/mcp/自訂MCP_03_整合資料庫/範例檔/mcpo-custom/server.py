@@ -25,6 +25,11 @@ SCHEMA = {
 }
 
 
+def _limit(value: int) -> int:
+    """將筆數限制在 1 到 100，避免一次取出過多資料"""
+    return max(1, min(value, 100))
+
+
 def _q(name: str) -> str:
     """PostgreSQL 識別符加雙引號（繁體中文欄位必須）"""
     return f'"{name}"'
@@ -34,13 +39,15 @@ def get_connection():
     """
     取得 PostgreSQL 連線。使用環境變數 DATABASE_URI。
     - Docker 內：compose 設定 postgres:5432（同一網路）
-    - 本機測試：需設定 DATABASE_URI，例如 postgresql://pi:raspberry@<樹莓派IP>:5432/mydb
+    - 在 Raspberry Pi 上直接執行：預設連線 localhost:5432
     """
     uri = os.environ.get(
         "DATABASE_URI",
-        "postgresql://pi:raspberry@10.170.1.218:5432/mydb",
+        "postgresql://pi:raspberry@localhost:5432/mydb",
     )
-    return psycopg2.connect(uri)
+    conn = psycopg2.connect(uri, connect_timeout=5)
+    conn.set_session(readonly=True)  # 只允許查詢，避免資料被修改
+    return conn
 
 
 @contextmanager
@@ -86,7 +93,7 @@ def get_covid_by_country(country_name: str, limit: int = 10) -> str:
                 ORDER BY {_q(col_date)} DESC
                 LIMIT %s
                 """,
-                (f"%{country_name}%", limit),
+                (f"%{country_name}%", _limit(limit)),
             )
             rows = cur.fetchall()
     except Exception as e:
@@ -174,7 +181,7 @@ def get_top_countries(metric: str = "confirmed", limit: int = 10) -> str:
                 ORDER BY {_q(order_col)} DESC NULLS LAST
                 LIMIT %s
                 """,
-                (limit,),
+                (_limit(limit),),
             )
             rows = cur.fetchall()
     except Exception as e:
@@ -184,7 +191,7 @@ def get_top_countries(metric: str = "confirmed", limit: int = 10) -> str:
         return "查無資料"
 
     label = "確診數" if metric == "confirmed" else "死亡數"
-    lines = [f"全球 {label} 前 {limit} 名國家:\n"]
+    lines = [f"全球 {label} 前 {len(rows)} 名:\n"]
     for i, r in enumerate(rows, 1):
         val = r[order_col] or 0
         lines.append(f"  {i}. {r[col_country]}: {val:,}")

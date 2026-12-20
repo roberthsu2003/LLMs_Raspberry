@@ -1,96 +1,79 @@
-# Debug 與測試
+[課程總覽](../../../README.md) › [MCP 總覽](../README.md) › [自訂 03 整合資料庫](./README.md) › 除錯與測試
 
-本文件說明自訂 MCP Server（COVID-19 資料庫查詢）的除錯與測試方式。
+# 除錯與測試：整合資料庫
 
----
+資料庫（Database）工具無法使用時，依序檢查資料庫、查詢程式與 Open WebUI 連線。以下 Docker 指令都在 `範例檔` 資料夾執行。
 
-## 建立 Python 的虛擬環境
+## 檢查資料庫
 
-進行本機測試前，建議先建立虛擬環境以隔離依賴。
-
-### 使用 uv（推薦）
+1. 查看服務狀態。
 
 ```bash
-cd 範例檔/mcpo-custom
-uv venv
-uv pip install -r requirements.txt
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+docker compose ps postgres
 ```
 
-> 詳細步驟請參考 [uv 開發環境](./uv開發環境.md)
-
-### 使用 venv + pip
+2. 確認狀態包含 `healthy`。
+3. 查詢資料筆數。
 
 ```bash
-cd 範例檔/mcpo-custom
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+docker compose exec postgres psql -U pi mydb -c 'SELECT COUNT(*) FROM "world"'
 ```
 
----
+**預期結果**：使用附上的練習資料時，筆數為 `9`。
 
-## 方法一：在 Docker 內測試（推薦）
+## 檢查查詢程式
 
-PostgreSQL 與 MCP Server 在同一 Docker 網路，連線最簡單：
+測試所有工具。
 
 ```bash
-cd 範例檔
-docker compose up -d postgres
-docker compose run --rm postgres-mcp python test_tools.py
+docker compose run --rm --build postgres-mcp python test_tools.py
 ```
 
-### 僅檢查資料表欄位
-
-若需確認 `world` 資料表實際欄位，以更新 `SCHEMA`：
+只查看資料表欄位。
 
 ```bash
 docker compose run --rm postgres-mcp python test_tools.py --schema-only
 ```
 
----
+**預期結果**：第一個指令顯示 `✓ 所有測試通過`，第二個指令列出五個欄位。欄位不同時，依結果修改 `server.py` 的 `SCHEMA`。
 
-## 方法二：本機測試（PostgreSQL 在遠端）
+## 用網頁測試
 
-若 PostgreSQL 在樹莓派或其他主機，需設定 `DATABASE_URI`：
-
-```bash
-cd 範例檔/mcpo-custom
-DATABASE_URI=postgresql://pi:raspberry@<樹莓派IP>:5432/mydb python test_tools.py
-```
-
----
-
-## 方法三：透過 mcpo + Swagger UI
-
-在虛擬環境內使用 mcpo 啟動 MCP Server，透過 Swagger 介面測試：
+1. 啟動服務。
 
 ```bash
-cd 範例檔/mcpo-custom
-source .venv/bin/activate
-DATABASE_URI=postgresql://pi:raspberry@localhost:5432/mydb mcpo --port 8000 -- python server.py
+docker compose up -d --build postgres-mcp
 ```
 
-用瀏覽器開啟：`http://localhost:8000/docs`，可看到所有 COVID-19 查詢工具並直接呼叫測試。
+2. 開啟 `http://<樹莓派IP>:8002/docs`。
+3. 展開 `/get_covid_by_country`，點選 `Try it out`。
+4. 將 `country_name` 改成 `台灣`，再點選 `Execute`。
 
----
+**預期結果**：顯示台灣的三筆資料。
 
-## 常見問題
+<details>
+<summary>不重建容器，直接在 Raspberry Pi 執行程式</summary>
 
-### 查詢失敗：連線被拒絕
+1. 依照 [uv 開發環境](./uv開發環境.md)啟用虛擬環境（Virtual Environment）。
+2. 在 `範例檔/mcpo-custom` 設定連線網址，將 `你的密碼` 換成 `.env` 內的密碼。
 
-- 確認 PostgreSQL 已啟動（`docker compose up -d postgres` 或本機 postgres 服務）
-- 確認 `DATABASE_URI` 的 IP、port、帳密正確
+```bash
+export DATABASE_URI="postgresql://pi:你的密碼@localhost:5432/mydb"
+```
 
-### 查詢失敗：relation "world" does not exist
+3. 執行 `python test_tools.py`，或用 `mcpo --port 8010 -- python server.py` 啟動網頁測試。
 
-- 需先建立 `world` 資料表並匯入 COVID-19 資料
-- 可執行 `python test_tools.py --schema-only` 檢查現有資料表欄位
+範例只允許 Raspberry Pi 本機連線到資料庫，從其他電腦無法直接連到 5432。
 
-### 欄位不符
+</details>
 
-若 `world` 資料表欄位與 `SCHEMA` 不同，請依 `list_table_columns` 的輸出更新 `server.py` 的 `SCHEMA` 設定。
+## 判斷問題來源
 
----
+| 訊息 | 處理方式 |
+| --- | --- |
+| `Connection refused` | 執行 `docker compose up -d postgres` |
+| `could not translate host name "postgres"` | `postgres` 只能在 Docker 網路內使用。直接執行程式時，主機名稱改成 `localhost` |
+| `relation "world" does not exist` | 資料表尚未建立，請看[常見問題](./README.md#常見問題) |
+| `cannot execute ... in a read-only transaction` | 工具嘗試修改資料。範例只允許查詢，這是正常的保護 |
 
-[← 回 README](./README.md)
+[⬅️ 回到整合資料庫](./README.md)

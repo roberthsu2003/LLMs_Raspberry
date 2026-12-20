@@ -1,129 +1,91 @@
-# uv 開發環境
+[課程總覽](../../../README.md) › [MCP 總覽](../README.md) › [自訂 01 第一個自訂工具](./README.md) › uv 開發環境
 
-本文件說明如何使用 **uv** 為本範例建立獨立的 Python 虛擬環境，進行本機開發與測試。
+# uv 開發環境：第一個自訂工具
 
----
+不同範例需要不同版本的套件，全部裝在系統裡容易互相衝突。**虛擬環境（Virtual Environment）** 為每個專案準備獨立的套件空間，**uv** 則能快速建立環境與安裝套件。
 
-## 什麼是 uv？
-
-**uv** 是由 Astral 開發的快速 Python 套件管理工具（以 Rust 撰寫），可取代 pip 與 venv，安裝與建立環境速度顯著較快。
-
----
+> PiOS 不允許直接用 `pip` 安裝到系統，會顯示 `externally-managed-environment`。使用虛擬環境就能避免這個問題。
 
 ## 安裝 uv
 
-### macOS / Linux
+1. 依作業系統執行安裝指令。
 
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+| 作業系統 | 指令 |
+| --- | --- |
+| PiOS、Linux、macOS | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Windows（PowerShell） | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` |
 
-### Windows (PowerShell)
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-### 驗證安裝
+2. 關閉並重新開啟終端機。
+3. 確認安裝成功。
 
 ```bash
 uv --version
 ```
 
----
+**預期結果**：顯示 uv 的版本號碼。
 
-## 建立開發環境
+## 建立環境
 
-### 1. 進入範例目錄
+1. 從專案根目錄進入程式資料夾。
 
 ```bash
-cd 自訂MCP_01_第一個自訂工具/範例檔/mcpo-custom
+cd OpenWebUI/mcp/自訂MCP_01_第一個自訂工具/範例檔/mcpo-custom
 ```
 
-### 2. 建立虛擬環境
+2. 建立虛擬環境，會產生 `.venv` 資料夾。
 
 ```bash
 uv venv
 ```
 
-會在當前目錄建立 `.venv/` 資料夾。
-
-### 3. 安裝依賴
+3. 安裝範例需要的套件。
 
 ```bash
 uv pip install -r requirements.txt
 ```
 
-或使用 `uv sync`（若專案有 `pyproject.toml`）：
+4. 啟用虛擬環境。
 
-```bash
-uv sync
-```
+| 作業系統 | 指令 |
+| --- | --- |
+| PiOS、Linux、macOS | `source .venv/bin/activate` |
+| Windows（PowerShell） | `.venv\Scripts\Activate.ps1` |
+| Windows（命令提示字元） | `.venv\Scripts\activate.bat` |
 
-### 4. 啟動虛擬環境
-
-**macOS / Linux：**
-
-```bash
-source .venv/bin/activate
-```
-
-**Windows (PowerShell)：**
-
-```powershell
-.venv\Scripts\activate
-```
-
-**Windows (CMD)：**
-
-```cmd
-.venv\Scripts\activate.bat
-```
-
-### 5. 驗證
-
-```bash
-python server.py
-```
-
-或執行測試腳本：
+5. 確認範例可以執行。
 
 ```bash
 python test_tools.py
 ```
 
----
+**預期結果**：第一行顯示 `8`，終端機的提示文字前方出現目前環境的名稱。
 
 ## 常用指令
 
-| 指令 | 說明 |
-|------|------|
-| `uv venv` | 建立虛擬環境 |
-| `uv pip install -r requirements.txt` | 依 requirements.txt 安裝套件 |
-| `uv pip install <套件>` | 安裝單一套件 |
-| `uv pip list` | 列出已安裝套件 |
-| `deactivate` | 離開虛擬環境 |
+| 想做的事 | 指令 |
+| --- | --- |
+| 安裝其他套件 | `uv pip install 套件名稱` |
+| 查看已安裝的套件 | `uv pip list` |
+| 離開虛擬環境 | `deactivate` |
 
----
+安裝新套件後，記得把名稱加入 `requirements.txt`，否則 Docker 容器（Container）內不會有這個套件。
 
-## 目錄結構（含 .venv）
+## 虛擬環境與 Docker 的分工
 
+- **虛擬環境** 用於開發與測試，修改程式後能立即執行。
+- **Docker** 用於長期執行，讓 Open WebUI 隨時可以呼叫工具。
+
+兩者各自安裝套件，不會互相影響。`.venv` 可隨時刪除重建，也已設定不納入版本控制。
+
+<details>
+<summary>不安裝 uv，改用 Python 內建的 venv</summary>
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
-mcpo-custom/
-├── .venv/           # uv 建立的虛擬環境（建議加入 .gitignore）
-├── Dockerfile
-├── requirements.txt
-├── server.py
-└── test_tools.py
-```
 
-> **建議：** 將 `.venv/` 加入 `.gitignore`，避免將虛擬環境提交至版控。
+</details>
 
----
-
-## 與 Docker 的關係
-
-- **uv 虛擬環境**：用於**本機開發**，在宿主機上直接執行 `python server.py` 或 `python test_tools.py`
-- **Docker**：用於**部署與整合**，容器內使用 `pip install`，不依賴本機的 `.venv`
-
-兩者互不衝突，可依需求選擇本機開發或 Docker 部署。
+[⬅️ 回到第一個自訂工具](./README.md)

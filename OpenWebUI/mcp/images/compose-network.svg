@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1378 262"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>從外部使用時間工具</title>
+  <desc>瀏覽器經 Cloudflare Tunnel 連到 Open WebUI，Open WebUI 再透過 mcpo 使用時間工具，後三項服務位於同一個 Docker 網路。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="688.968" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">從外部使用時間工具</text>
+  <rect x="40" y="96" width="283.984" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="181.992" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">瀏覽器</text>
+  <text x="181.992" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">從公司外部</text>
+  <text x="181.992" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">開啟公開網址</text>
+  <path d="M329.984 159 L371.984 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="377.984" y="96" width="283.984" height="126" rx="14" fill="#F1EBFB" stroke="#6B46A8" stroke-width="2.5" />
+  <text x="519.976" y="136" font-size="23" font-weight="700" fill="#6B46A8" text-anchor="middle">Cloudflare Tunnel</text>
+  <text x="519.976" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">只轉送到</text>
+  <text x="519.976" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">open-webui:8080</text>
+  <path d="M667.968 159 L709.968 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="715.968" y="96" width="283.984" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="857.96" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">Open WebUI</text>
+  <text x="857.96" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">登入後對話</text>
+  <text x="857.96" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">連到 mcpo:8000</text>
+  <path d="M1005.95 159 L1047.95 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="1053.95" y="96" width="283.984" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="1195.94" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">mcpo</text>
+  <text x="1195.94" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">執行時間工具</text>
+  <text x="1195.94" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">不提供公開網址</text>
+</svg>

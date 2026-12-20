@@ -2,11 +2,10 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY config.json /app/config.json
+# "mcp<2" 限制版本，避免裝到 mcpo 尚未支援的新版
+RUN pip install --no-cache-dir "mcp<2" mcpo mcp-server-time mcp_weather_server
 
-# 安裝 mcpo 與 mcp-server-time
-RUN pip install --no-cache-dir mcpo mcp-server-time mcp_weather_server
-
+COPY config.json .
 
 EXPOSE 8000
 

@@ -2,7 +2,8 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir mcpo mcp-server-time
+# "mcp<2" 限制版本，避免裝到 mcpo 尚未支援的新版
+RUN pip install --no-cache-dir "mcp<2" mcpo mcp-server-time
 
 EXPOSE 8000
 

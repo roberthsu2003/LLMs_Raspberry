@@ -1,338 +1,192 @@
-# 自訂 MCP Server（三）：整合資料庫
+[課程總覽](../../../README.md) › [MCP 總覽](../README.md) › 自訂 03 整合資料庫
 
-## 📋 目錄
+**學習進度** ｜ [自訂 00 認識 FastMCP](../自訂MCP_00_認識FastMCP.md) ｜ [自訂 01 第一個自訂工具](../自訂MCP_01_第一個自訂工具/README.md) ｜ [自訂 02 呼叫外部 API](../自訂MCP_02_呼叫外部API/README.md) ｜ **自訂 03 整合資料庫** ｜ [自訂 04 部署與維護](../自訂MCP_04_整合mcpo部署/README.md) ｜ [規劃 選擇 MCP 架構](../MCP_Server_架構規劃.md)
 
-- [範例檔](#範例檔)
-- [前言](#前言)
-- [一、核心概念](#一核心概念)
-- [二、實作範例：COVID-19 資料查詢](#二實作範例covid-19-資料查詢)
-- [三、整合 PostgreSQL](#三整合-postgresql)
-- [uv 開發環境](#uv-開發環境)
-- [四、驗證與測試](#四驗證與測試)
-- [Debug 與測試](#debug-與測試)
-- [五、整合 mcpo 部署](#五整合-mcpo-部署)
-- [六、延伸閱讀](#六延伸閱讀)
+# 自訂 03 整合資料庫
 
----
+**本章導覽** ｜ [認識範例檔](#認識範例檔) ｜ [啟動資料庫並測試](#啟動資料庫並測試) ｜ [在 Open WebUI 使用](#在-open-webui-使用) ｜ [讀懂程式](#讀懂程式) ｜ [自己改改看](#自己改改看) ｜ [保存與重建資料](#保存與重建資料) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 範例檔
+主管想知道「台灣最近三天的數字」，同事卻得先學會查詢語法。本章讓模型透過工具讀取 **資料庫（Database）**，用一般問句就能取得資料。
 
-本範例完整檔案位於 [範例檔](./範例檔/) 資料夾，**架構與主專案一致**。此範例整合自 [7.mcpo-sql](../7.mcpo-sql/) 的內容，並統一為與 MCP_01、MCP_02 相同的目錄結構。
+![使用者提問後，模型選擇查詢工具，工具以唯讀方式查詢 PostgreSQL，再由模型整理成回答](../images/database-tool.svg)
 
-```
-範例檔/
-├── docker-compose.yml
-├── .env
-└── mcpo-custom/
-    ├── Dockerfile
-    ├── requirements.txt
-    ├── server.py
-    └── test_tools.py
-```
+模型只能使用你寫好的查詢，不能自行執行資料庫指令。程式也將連線設為唯讀，避免資料被修改。
 
-| 檔案 | 說明 |
-|------|------|
-| [docker-compose.yml](./範例檔/docker-compose.yml) | 整合 open-webui、postgres、postgres-mcp、cloudflared |
-| [mcpo-custom/requirements.txt](./範例檔/mcpo-custom/requirements.txt) | Python 依賴（mcp、mcpo、psycopg2-binary） |
-| [mcpo-custom/server.py](./範例檔/mcpo-custom/server.py) | MCP Server 主程式（COVID-19 查詢工具） |
-| [mcpo-custom/Dockerfile](./範例檔/mcpo-custom/Dockerfile) | mcpo 部署用映像 |
-| [mcpo-custom/test_tools.py](./範例檔/mcpo-custom/test_tools.py) | 本機測試腳本 |
+> 範例使用 COVID-19 資料表的格式，但附上的數字 **全部是虛構資料**，只供練習，不可引用。
 
-> 可直接複製 `範例檔/` 至你的 `Docker_compose快速部署open-webui/` 專案，或將 `mcpo-custom/` 與 `docker-compose.yml` 合併至既有專案。**注意：** 需先建立 `world` 資料表並匯入 COVID-19 資料。
+## 認識範例檔
 
----
+| 檔案 | 用途 |
+| --- | --- |
+| [`docker-compose.yml`](./範例檔/docker-compose.yml) | 啟動 PostgreSQL 資料庫與查詢工具 |
+| [`postgres-init/01_world.sql`](./範例檔/postgres-init/01_world.sql) | 建立 `world` 資料表與練習資料 |
+| [`mcpo-custom/server.py`](./範例檔/mcpo-custom/server.py) | 五個查詢工具 |
+| [`mcpo-custom/test_tools.py`](./範例檔/mcpo-custom/test_tools.py) | 逐一測試工具 |
 
-## 前言
+`world` 資料表有五個欄位：`國家`、`日期`、`總確診數`、`總死亡數`、`解除隔離數`。
 
-本階段目標：讓 MCP 工具存取**資料庫**，實現 LLM 與既有資料的橋接。
+| 工具 | 用途 |
+| --- | --- |
+| `get_covid_by_country` | 查詢指定國家的資料，由新到舊排列 |
+| `get_covid_by_date` | 查詢指定日期，最多列出 20 國 |
+| `get_top_countries` | 依確診數或死亡數排名 |
+| `get_covid_summary` | 查看資料筆數與日期範圍 |
+| `list_table_columns` | 列出資料表欄位，供除錯使用 |
 
-學習重點：
+## 啟動資料庫並測試
 
-- MCP = LLM 與外部世界的橋樑
-- PostgreSQL 查詢工具實作
-- FastMCP + MCPO 整合部署
+1. 在 Raspberry Pi 從專案根目錄進入範例資料夾。
 
----
-
-## 一、核心概念
-
-```
-使用者：「查詢台灣的 COVID-19 疫情數據」
-    │
-    ▼
-Open-WebUI + LLM 判斷需呼叫 MCP 工具
-    │
-    ▼
-MCP Tool：get_covid_by_country("台灣")
-    │
-    ▼
-PostgreSQL 查詢 world 資料表
-    │
-    ▼
-回傳結果給 LLM → 整理後回覆使用者
+```bash
+cd OpenWebUI/mcp/自訂MCP_03_整合資料庫/範例檔
 ```
 
----
+2. 複製設定範本。
 
-## 二、實作範例：COVID-19 資料查詢
-
-### 2.1 專案結構
-
-```
-範例檔/
-├── docker-compose.yml    # 整合 open-webui、postgres、postgres-mcp、cloudflared
-└── mcpo-custom/
-    ├── Dockerfile        # 建置 MCPO + 自訂 tools
-    ├── requirements.txt  # mcp, mcpo, psycopg2-binary
-    ├── server.py        # MCP 工具（查詢 COVID-19 資料）
-    └── test_tools.py    # 測試腳本
+```bash
+cp .env.example .env
 ```
 
-### 2.2 資料表結構（world）
+3. 用 `nano .env` 修改 `POSTGRES_PASSWORD`。密碼只使用英文字母與數字，其他符號可能讓連線網址失效。
+4. 啟動資料庫。
 
-| 欄位名稱 | 說明 |
-|---------|------|
-| 國家 | 國家/地區名稱 |
-| 日期 | 資料日期 |
-| 總確診數 | 累計確診人數 |
-| 總死亡數 | 累計死亡人數 |
-| 解除隔離數 | 康復人數 |
+```bash
+docker compose up -d postgres
+```
 
-> 若你的資料表欄位不同，可執行 `python test_tools.py --schema-only` 取得實際欄位清單，並更新 `server.py` 的 `SCHEMA` 設定。
+5. 執行測試。
 
-### 2.3 MCP 工具一覽
+```bash
+docker compose run --rm --build postgres-mcp python test_tools.py
+```
 
-| 工具名稱 | 功能 |
-|---------|------|
-| `get_covid_by_country` | 查詢指定國家的疫情數據（依日期由新到舊） |
-| `get_covid_by_date` | 查詢指定日期的全球疫情摘要（前 20 國） |
-| `get_top_countries` | 查詢確診或死亡數最高的國家 |
-| `get_covid_summary` | 取得資料庫整體摘要 |
-| `list_table_columns` | 列出資料表欄位（除錯用） |
+**預期結果**：最後一行顯示 `✓ 所有測試通過`。台灣最新一筆資料為 `2024-01-15`，確診數為 `1200`。
 
-### 2.4 關鍵程式碼說明
+## 在 Open WebUI 使用
 
-**連線設定**（使用環境變數 `DATABASE_URI`）：
+1. 啟動查詢工具。
+
+```bash
+docker compose up -d --build postgres-mcp
+```
+
+2. 開啟 `http://<樹莓派IP>:8002/docs`，確認列出五個工具。
+3. 在 Open WebUI 的 **管理員控制台 → 設定 → 外掛功能** 新增類型為 `OpenAPI` 的連線。橋接網路（Bridge Network）填入 `http://postgres-mcp:8000`，主機網路填入 `http://127.0.0.1:8002`。
+4. 開啟新對話並啟用工具，輸入 `請用工具查詢台灣最近三筆資料，整理成表格。`
+
+**預期結果**：工具呼叫紀錄顯示 `get_covid_by_country`，表格包含 1 月 13 日至 15 日的資料。
+
+## 讀懂程式
+
+**欄位名稱集中在 `SCHEMA`**。改用其他資料表時，先修改這裡。
 
 ```python
-def get_connection():
-    uri = os.environ.get(
-        "DATABASE_URI",
-        "postgresql://pi:raspberry@10.170.1.218:5432/mydb",
-    )
-    return psycopg2.connect(uri)
+SCHEMA = {
+    "table": "world",
+    "country": "國家",
+    "date": "日期",
+    "confirmed": "總確診數",
+    "deaths": "總死亡數",
+    "recovered": "解除隔離數",
+}
 ```
 
-**繁體中文欄位**：PostgreSQL 識別符需加雙引號：
+**連線設為唯讀**。連線資料來自環境變數 `DATABASE_URI`，由 Docker Compose 傳入。
 
 ```python
-def _q(name: str) -> str:
-    """PostgreSQL 識別符加雙引號（繁體中文欄位必須）"""
-    return f'"{name}"'
+conn = psycopg2.connect(uri, connect_timeout=5)
+conn.set_session(readonly=True)  # 只允許查詢，避免資料被修改
 ```
 
-**工具註冊**：使用 `@mcp.tool()` 裝飾器：
+**使用者輸入與查詢語法分開**。模型填入的文字交給 `%s`，由資料庫套件安全處理。
+
+```python
+cur.execute(
+    'SELECT "日期", "總確診數" FROM "world" WHERE "國家" ILIKE %s LIMIT %s',
+    (f"%{country_name}%", _limit(limit)),
+)
+```
+
+> 不要用 f-string 把使用者輸入直接放進查詢語法，否則有人可能藉由特殊文字讀取其他資料。欄位與資料表名稱只能使用程式內固定的 `SCHEMA`。
+
+中文欄位名稱要加上雙引號，程式中的 `_q()` 會處理。`_limit()` 則將筆數限制在 1 到 100，避免一次取出過多資料。
+
+## 自己改改看
+
+新增工具，計算某國在資料期間增加的確診數。
+
+1. 在 `server.py` 的 `if __name__` 上方加入程式。
 
 ```python
 @mcp.tool()
-def get_covid_by_country(country_name: str, limit: int = 10) -> str:
-    """
-    查詢指定國家或地區的 COVID-19 疫情數據，依日期由新到舊排序。
-    參數 country_name: 國家/地區名稱（如 台灣、美國、日本）
-    參數 limit: 回傳筆數，預設 10
-    """
-    # ... 查詢邏輯
+def get_covid_growth(country_name: str) -> str:
+    """計算指定國家在資料期間增加的確診數。參數 country_name 例如 台灣、日本。"""
+    sql = 'SELECT MAX("總確診數") - MIN("總確診數") AS diff FROM "world" WHERE "國家" = %s'
+    try:
+        with get_cursor() as cur:
+            cur.execute(sql, (country_name,))
+            diff = cur.fetchone()["diff"]
+    except Exception as e:
+        return f"查詢失敗: {e}"
+    return f"{country_name}增加 {diff} 例" if diff is not None else f"找不到「{country_name}」的資料"
 ```
 
----
+2. 重新執行 `docker compose up -d --build postgres-mcp`。
+3. 在 `/docs` 測試 `get_covid_growth`，`country_name` 填入 `台灣`。
 
-## 三、整合 PostgreSQL
+**預期結果**：顯示 `台灣增加 200 例`。
 
-### 3.1 為何需要 Volume？
+## 保存與重建資料
 
-若只建立 container 而**沒有掛載 volume**，資料會存在 container 裡，刪除 container 後資料會遺失。
+資料保存在 Docker Volume `my-postgres-data`，刪除容器（Container）後仍會保留。
 
-若希望：
+| 想做的事 | 指令 |
+| --- | --- |
+| 查看 Volume | `docker volume inspect my-postgres-data` |
+| 備份資料庫 | `docker compose exec -T postgres pg_dump -U pi mydb > backup.sql` |
+| 進入資料庫 | `docker compose exec postgres psql -U pi mydb` |
 
-- container 刪掉後資料還在
-- 清楚管理資料目錄
+`postgres-init` 只在資料庫第一次啟動時執行。修改其中的 SQL 或 `.env` 的密碼後，已建立的資料庫不會跟著改變。
 
-就需要加上 `-v` 參數掛載 volume。
+<details>
+<summary>刪除練習資料並重新建立</summary>
 
----
-
-### 3.2 方法一：使用「命名 Volume」（建議）
+> 下列指令會 **永久刪除** `my-postgres-data` 內的所有資料。放有自己的資料時，請先備份。
 
 ```bash
-docker run \
-  --name my-postgres \
-  -e POSTGRES_USER=pi \
-  -e POSTGRES_PASSWORD=raspberry \
-  -e POSTGRES_DB=mydb \
-  -p 5432:5432 \
-  -v my-postgres-data:/var/lib/postgresql/data \
-  -d postgres
-```
-
-| 參數 | 說明 |
-|------|------|
-| `-v my-postgres-data:/var/lib/postgresql/data` | 建立命名 volume，對應 PostgreSQL 官方 image 的資料目錄 |
-| `/var/lib/postgresql/data` | PostgreSQL 官方 image 的預設資料目錄 |
-
-Docker 會自動建立 `my-postgres-data` 這個 volume。
-
----
-
-### 3.3 方法二：綁定本機資料夾（Bind Mount）
-
-若資料直接存在本機資料夾：
-
-```bash
-docker run \
-  --name my-postgres \
-  -e POSTGRES_PASSWORD=raspberry \
-  -p 5432:5432 \
-  -v $(pwd)/pgdata:/var/lib/postgresql/data \
-  -d postgres
-```
-
-或指定絕對路徑：
-
-```bash
--v /Users/yourname/pgdata:/var/lib/postgresql/data
-```
-
----
-
-### 3.4 教學角度補充
-
-| 類型 | 優點 | 適合情境 |
-|------|------|----------|
-| Named Volume | Docker 管理、易備份 | 正式環境 |
-| Bind Mount | 可直接看到檔案 | 教學 / Debug |
-
----
-
-### 3.5 使用 docker-compose（範例）
-
-```yaml
-services:
-  postgres:
-    image: postgres
-    container_name: postgres
-    environment:
-      POSTGRES_USER: pi
-      POSTGRES_PASSWORD: raspberry
-      POSTGRES_DB: mydb
-    ports:
-      - "5432:5432"
-    volumes:
-      - my-postgres-data:/var/lib/postgresql/data
-    networks:
-      - webui-net
-
-volumes:
-  my-postgres-data:
-```
-
----
-
-### 3.6 查看 Volume
-
-```bash
-docker volume ls
-docker volume inspect my-postgres-data
-```
-
----
-
-## uv 開發環境
-
-若使用 **uv** 建立虛擬環境進行本機開發，可參考：[uv 開發環境](./uv開發環境.md)
-
-該文件包含：uv 安裝、建立 `.venv`、安裝依賴、PostgreSQL 連線設定等完整步驟。
-
----
-
-## 四、驗證與測試
-
-除錯與測試方式（Docker 內測試、本機測試、mcpo + Swagger UI）請參考：[Debug 與測試](./Debug與測試.md)
-
-### 4.1 在 Docker 內測試（推薦）
-
-```bash
-cd 範例檔
+docker compose down
+docker volume rm my-postgres-data
 docker compose up -d postgres
-docker compose run --rm postgres-mcp python test_tools.py
 ```
 
-### 4.2 僅檢查資料表欄位
+</details>
 
-若需確認 `world` 資料表實際欄位，以更新 `SCHEMA`：
+<details>
+<summary>PostgreSQL 版本與資料位置</summary>
 
-```bash
-docker compose run --rm postgres-mcp python test_tools.py --schema-only
-```
+範例固定使用 `postgres:17`，資料位置為 `/var/lib/postgresql/data`。PostgreSQL 18 起，官方映像檔（Image）改用 `/var/lib/postgresql`，直接更換版本會無法啟動或讀不到資料。
 
-### 4.3 本機測試（PostgreSQL 在遠端）
+原有資料若由其他主要版本建立，請將映像檔標籤改成相同版本。升級前先用 `pg_dump` 備份，再匯入新版資料庫。
 
-若 PostgreSQL 在樹莓派或其他主機：
+</details>
 
-```bash
-DATABASE_URI=postgresql://pi:raspberry@<樹莓派IP>:5432/mydb python 範例檔/mcpo-custom/test_tools.py
-```
+[↑ 回到本章導覽](#自訂-03-整合資料庫)
 
----
+## 常見問題
 
-## 五、整合 mcpo 部署
+| 現象 | 處理方式 |
+| --- | --- |
+| `password authentication failed` | 密碼在第一次啟動後才修改。改回原本的密碼，或刪除練習資料後重建 |
+| `relation "world" does not exist` | Volume 已有舊資料，所以沒有執行初始化。匯入 `01_world.sql` 或重建練習資料 |
+| `column ... does not exist` | 執行 `list_table_columns`，依實際欄位修改 `SCHEMA` |
+| `postgres-mcp` 一直沒有啟動 | 執行 `docker compose ps`，確認 `postgres` 的狀態為 `healthy` |
 
-將自訂 MCP Server 整合至 Docker 環境，專案結構請參考上方 [範例檔](#範例檔)。`docker-compose.yml` 包含：
+更多檢查方式請看[除錯與測試](./Debug與測試.md)。
 
-| 服務 | 說明 |
-|------|------|
-| open-webui | Open WebUI 介面 |
-| postgres | PostgreSQL 資料庫 |
-| postgres-mcp | MCP Server（COVID-19 查詢工具） |
-| cloudflared | Cloudflare Tunnel（可選） |
+## 自我檢核
 
-MCP Server 透過 `DATABASE_URI` 連線至同一網路內的 `postgres` 服務。
+- 測試程式顯示 `✓ 所有測試通過`。
+- 模型整理的數字與工具呼叫紀錄相同。
+- 能說明唯讀連線與 `%s` 分別避免什麼問題。
 
-**啟動與連線：**
-
-```bash
-cd 範例檔
-docker compose up -d --build
-```
-
-**Open-WebUI 設定**：管理員控制台 → 設定 → 外部工具 → 新增 `http://postgres-mcp:8000`
-
-詳細 MCPO 設定與 Open WebUI 連線方式，請參考 [自訂MCP_04_整合mcpo部署](../自訂MCP_04_整合mcpo部署/README.md)。
-
----
-
-## 從 7.mcpo-sql 遷移
-
-若你先前使用 [7.mcpo-sql](../7.mcpo-sql/) 的結構，可依下表對應遷移：
-
-| 7.mcpo-sql | 自訂MCP_03 範例檔 |
-|------------|-------------------|
-| `mcpo/tools.py` | `mcpo-custom/server.py` |
-| `mcpo/tools_test.py` | `mcpo-custom/test_tools.py` |
-| `mcpo/` 目錄 | `mcpo-custom/` 目錄 |
-| `build: ./mcpo` | `build: ./mcpo-custom` |
-| port 8001 | port 8002（避免與 MCP_02 衝突） |
-
-**PostgreSQL volume 路徑**：7.mcpo-sql 若使用 `/var/lib/postgresql`，請改為 `/var/lib/postgresql/data`（PostgreSQL 官方 image 的正確資料目錄）。
-
----
-
-## 六、延伸閱讀
-
-- [PostgreSQL 官方文件](https://www.postgresql.org/docs/)
-- [FastMCP 文件](https://github.com/jlowin/fastmcp)
-- [MCPO 部署說明](../自訂MCP_04_整合mcpo部署/README.md)
-
----
-
-上一篇：[自訂MCP_02_呼叫外部API](../自訂MCP_02_呼叫外部API/README.md)  
-下一篇：[自訂MCP_04_整合mcpo部署](../自訂MCP_04_整合mcpo部署/README.md)
+[⬅️ 自訂 02 呼叫外部 API](../自訂MCP_02_呼叫外部API/README.md) ｜ [🏠 回總覽](../README.md) ｜ [自訂 04 部署與維護 ➔](../自訂MCP_04_整合mcpo部署/README.md)

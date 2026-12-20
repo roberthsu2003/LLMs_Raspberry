@@ -1,6 +1,9 @@
+import os
+
 from mcp.server.fastmcp import FastMCP
 
-mcp = FastMCP("Custom Tools")
+# host 與 port 只有在 streamable-http 模式才會使用
+mcp = FastMCP("Custom Tools", host="0.0.0.0", port=8000)
 
 
 @mcp.tool()
@@ -16,4 +19,5 @@ def add(a: int, b: int) -> int:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    # 預設使用 stdio，交給 mcpo 轉換
+    mcp.run(transport=os.environ.get("MCP_TRANSPORT", "stdio"))

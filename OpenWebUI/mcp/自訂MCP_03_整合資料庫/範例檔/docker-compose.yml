@@ -1,3 +1,5 @@
+name: mcp-postgres # 專案名稱，資料夾名稱全是中文時必須自行指定
+
 services:
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
@@ -11,35 +13,44 @@ services:
       - open-webui:/app/backend/data
     environment:
       OLLAMA_BASE_URL: http://host.docker.internal:11434
-      MCP_ENABLE: "true"
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "host.docker.internal:host-gateway" # 讓容器連到 Raspberry Pi 上的 Ollama
 
   postgres:
-    image: postgres
+    image: postgres:17 # 固定主要版本，避免升級後讀不到原有資料
     container_name: postgres
+    restart: always
     environment:
       POSTGRES_USER: pi
-      POSTGRES_PASSWORD: raspberry
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-raspberry} # 練習用密碼，正式使用請在 .env 更換
       POSTGRES_DB: mydb
     volumes:
       - my-postgres-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro # 第一次啟動時建立練習資料
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" # 只允許 Raspberry Pi 本機連線
     networks:
       - webui-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pi -d mydb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   postgres-mcp:
     build: ./mcpo-custom
     image: postgres-mcp
     container_name: postgres-mcp
     restart: always
-    environment:
-      DATABASE_URI: "postgresql://pi:raspberry@postgres:5432/mydb"
     networks:
       - webui-net
     ports:
-      - "8002:8000"
+      - "8002:8000" # 左邊是 Raspberry Pi 的埠號，右邊是容器內的埠號
+    environment:
+      DATABASE_URI: postgresql://pi:${POSTGRES_PASSWORD:-raspberry}@postgres:5432/mydb
+    depends_on:
+      postgres:
+        condition: service_healthy # 等資料庫可以連線再啟動
     command: >
       mcpo --port 8000 --
       python server.py
@@ -50,14 +61,14 @@ services:
     restart: unless-stopped
     networks:
       - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
+    command: tunnel run --token ${CLOUDFLARE_TOKEN} # 權杖寫在 .env
 
 volumes:
   open-webui:
-    external: true
+    external: true # 使用事先建立的 Volume，保留原有帳號與對話
   my-postgres-data:
+    name: my-postgres-data
 
 networks:
   webui-net:
-    name: webui-net
-    driver: bridge
+    external: true # 使用事先建立的網路

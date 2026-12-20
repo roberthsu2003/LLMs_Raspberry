@@ -1,105 +1,41 @@
-# uv 開發環境
+[課程總覽](../../../README.md) › [MCP 總覽](../README.md) › [自訂 04 部署與維護](./README.md) › uv 開發環境
 
-本文件說明如何使用 **uv** 為本範例建立獨立的 Python 虛擬環境，進行本機開發與測試。
+# uv 開發環境：部署與維護
 
----
+部署前，先在虛擬環境（Virtual Environment）確認程式可以執行。尚未安裝 uv 時，先完成[安裝步驟](../自訂MCP_01_第一個自訂工具/uv開發環境.md#安裝-uv)。
 
-## 什麼是 uv？
-
-**uv** 是由 Astral 開發的快速 Python 套件管理工具（以 Rust 撰寫），可取代 pip 與 venv，安裝與建立環境速度顯著較快。
-
----
-
-## 安裝 uv
-
-### macOS / Linux
+1. 從專案根目錄進入程式資料夾。
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
+cd OpenWebUI/mcp/自訂MCP_04_整合mcpo部署/範例檔/mcpo-custom
 ```
 
-### Windows (PowerShell)
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-### 驗證安裝
-
-```bash
-uv --version
-```
-
----
-
-## 建立開發環境
-
-### 1. 進入範例目錄
-
-```bash
-cd 自訂MCP_04_整合mcpo部署/範例檔/mcpo-custom
-```
-
-### 2. 建立虛擬環境
+2. 建立虛擬環境。
 
 ```bash
 uv venv
 ```
 
-會在當前目錄建立 `.venv/` 資料夾。
-
-### 3. 安裝依賴
+3. 安裝套件。
 
 ```bash
 uv pip install -r requirements.txt
 ```
 
-### 4. 啟動虛擬環境
-
-**macOS / Linux：**
+4. 啟用虛擬環境。Windows PowerShell 改用 `.venv\Scripts\Activate.ps1`。
 
 ```bash
 source .venv/bin/activate
 ```
 
-**Windows (PowerShell)：**
-
-```powershell
-.venv\Scripts\activate
-```
-
-### 5. 驗證
-
-```bash
-python server.py
-```
-
-或執行測試腳本：
+5. 執行測試。
 
 ```bash
 python test_tools.py
 ```
 
----
+**預期結果**：顯示 `8` 與 `Hello 小明, 這是自訂 MCP Server`。
 
-## 目錄結構（含 .venv）
+確認成功後，再依照[部署與維護](./README.md#啟動並驗收)啟動 Docker 服務。
 
-```
-mcpo-custom/
-├── .venv/           # uv 建立的虛擬環境（建議加入 .gitignore）
-├── Dockerfile
-├── requirements.txt
-├── server.py
-└── test_tools.py
-```
-
-> **建議：** 將 `.venv/` 加入 `.gitignore`，避免將虛擬環境提交至版控。
-
----
-
-## 與 Docker 的關係
-
-- **uv 虛擬環境**：用於**本機開發**，在宿主機上直接執行 `python server.py` 或 `python test_tools.py`
-- **Docker**：用於**部署與整合**，容器內使用 `pip install`，不依賴本機的 `.venv`
-
-兩者互不衝突，可依需求選擇本機開發或 Docker 部署。
+[⬅️ 回到部署與維護](./README.md)

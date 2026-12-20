@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1255 682"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>資料庫（Database）工具的執行流程</title>
+  <desc>模型選擇查詢工具，工具限制筆數並以唯讀方式查詢 PostgreSQL，再由模型整理回答。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="627.296" y="54" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">資料庫（Database）工具的執行流程</text>
+  <line x1="171.824" y1="144" x2="171.824" y2="658" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 6" />
+  <rect x="40" y="88" width="263.648" height="56" rx="12" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="171.824" y="124" font-size="22" font-weight="700" fill="#2563A8" text-anchor="middle">使用者</text>
+  <line x1="475.472" y1="144" x2="475.472" y2="658" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 6" />
+  <rect x="343.648" y="88" width="263.648" height="56" rx="12" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="475.472" y="124" font-size="22" font-weight="700" fill="#2B7A4B" text-anchor="middle">Open WebUI 與模型</text>
+  <line x1="779.12" y1="144" x2="779.12" y2="658" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 6" />
+  <rect x="647.296" y="88" width="263.648" height="56" rx="12" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="779.12" y="124" font-size="22" font-weight="700" fill="#B45F06" text-anchor="middle">查詢工具</text>
+  <line x1="1082.77" y1="144" x2="1082.77" y2="658" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 6" />
+  <rect x="950.944" y="88" width="263.648" height="56" rx="12" fill="#F1EBFB" stroke="#6B46A8" stroke-width="2.5" />
+  <text x="1082.77" y="124" font-size="22" font-weight="700" fill="#6B46A8" text-anchor="middle">PostgreSQL</text>
+  <rect x="227.648" y="181" width="192" height="28" fill="#FFFFFF" />
+  <text x="323.648" y="203" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">台灣最近三筆資料？</text>
+  <path d="M175.824 218 L470.472 218" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="501.296" y="247" width="252" height="28" fill="#FFFFFF" />
+  <text x="627.296" y="269" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">get_covid_by_country</text>
+  <path d="M479.472 284 L774.12 284" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <path d="M779.12 316 L813.12 316 L813.12 346 L784.12 346" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="823.12" y="314" width="128" height="30" fill="#FFFFFF" />
+  <text x="827.12" y="338" font-size="20" font-weight="400" fill="#111827" text-anchor="start">檢查筆數上限</text>
+  <rect x="884.944" y="379" width="92" height="28" fill="#FFFFFF" />
+  <text x="930.944" y="401" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">唯讀查詢</text>
+  <path d="M783.12 416 L1077.77 416" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="854.944" y="445" width="152" height="28" fill="#FFFFFF" />
+  <text x="930.944" y="467" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">符合條件的資料</text>
+  <path d="M1078.77 482 L784.12 482" fill="none" stroke="#374151" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#arrow)" />
+  <rect x="571.296" y="511" width="112" height="28" fill="#FFFFFF" />
+  <text x="627.296" y="533" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">整理成文字</text>
+  <path d="M775.12 548 L480.472 548" fill="none" stroke="#374151" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#arrow)" />
+  <rect x="267.648" y="577" width="112" height="28" fill="#FFFFFF" />
+  <text x="323.648" y="599" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">以表格回答</text>
+  <path d="M471.472 614 L176.824 614" fill="none" stroke="#374151" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#arrow)" />
+</svg>

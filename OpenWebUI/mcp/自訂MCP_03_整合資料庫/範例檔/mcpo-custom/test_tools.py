@@ -2,8 +2,8 @@
 測試 server.py 的 COVID-19 MCP 工具是否正常執行。
 
 執行方式（擇一）：
-  1. Docker 內（推薦）：docker compose up -d postgres && docker compose run --rm postgres-mcp python test_tools.py
-  2. 本機測試：PostgreSQL 在樹莓派 Docker 內，需設定 DATABASE_URI=postgresql://pi:raspberry@<樹莓派IP>:5432/mydb
+  1. Docker 內（推薦）：docker compose run --rm postgres-mcp python test_tools.py
+  2. 在 Raspberry Pi 的虛擬環境中：python test_tools.py
 
 僅檢查欄位：python test_tools.py --schema-only
 """
@@ -103,6 +103,6 @@ else:
     print("✗ 部分測試失敗（可能是資料庫未連線或 world 表不存在）")
     print("  請確認：")
     print("  1. 推薦在 Docker 內測試：docker compose run --rm postgres-mcp python test_tools.py")
-    print("  2. 本機測試（PostgreSQL 在樹莓派）：DATABASE_URI=postgresql://pi:raspberry@<樹莓派IP>:5432/mydb python test_tools.py")
+    print("  2. 已啟動資料庫：docker compose up -d postgres")
     print("  3. 已建立 world 資料表並匯入 COVID-19 資料")
     sys.exit(1)

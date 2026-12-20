@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 788 472"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>從來源判斷答錯的原因</title>
+  <desc>來源沒有正確片段時調整檢索，來源有正確片段但回答錯誤時調整提示詞或模型。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="394" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">從來源判斷答錯的原因</text>
+  <rect x="40" y="96" width="200" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="140" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">查看來源</text>
+  <text x="140" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">沒有正確片段</text>
+  <path d="M246 159 L288 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="294" y="96" width="200" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="394" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">檢索的問題</text>
+  <text x="394" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">沒有找到答案</text>
+  <path d="M500 159 L542 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="548" y="96" width="200" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="648" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">調整檢索</text>
+  <text x="648" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">嵌入模型、Top K</text>
+  <text x="648" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">混合搜尋</text>
+  <rect x="40" y="306" width="200" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="140" y="346" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">查看來源</text>
+  <text x="140" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">有正確片段</text>
+  <path d="M246 369 L288 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="294" y="306" width="200" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="394" y="346" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">回答的問題</text>
+  <text x="394" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">找到後仍答錯</text>
+  <path d="M500 369 L542 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="548" y="306" width="200" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="648" y="346" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">調整回答</text>
+  <text x="648" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">提示詞、溫度</text>
+  <text x="648" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">或換用其他模型</text>
+</svg>

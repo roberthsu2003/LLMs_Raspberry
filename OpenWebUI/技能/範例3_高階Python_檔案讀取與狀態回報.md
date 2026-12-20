@@ -1,108 +1,191 @@
-# 範例三：高階 Python 腳本（檔案讀取與 UI 狀態回報）
+[課程總覽](../../README.md) › [Open WebUI 總覽](../README.md) › [08 技能](./README.md) › 範例三：讀取 CSV
 
-在這個最高階的範例中，我們會結合兩個 OpenWebUI 非常專屬且強大（但文件較少提及）的保留功能：
-1. `__files__`：自動抓取使用者上傳的檔案陣列。
-2. `__event_emitter__`：主動將後台的進度動畫（如 ⏳ 讀取中...）推送到前端畫面上。
+**技能範例** ｜ [範例一：常用提示詞](./範例1_基礎Prompt_無程式碼.md) ｜ [會議記錄技能](./open-webui_skill範例.md) ｜ [辦公室技能清單](./最常用skill清單.md) ｜ [讀取上傳檔案](./如何讓skill讀取使用者上傳檔案.md) ｜ [範例二：精準計算機](./範例2_基礎Python工具_計算機.md) ｜ **範例三：讀取 CSV**
 
-如果您的應用情境需要花較長的時間（例如讀取一張極大的 CSV、呼叫極慢的外部 API），使用 `__event_emitter__` 能大幅提升使用者體驗 (UX)，讓使用者不會以為系統當機了。
+# 範例三：讀取 CSV
 
----
+**本章導覽** ｜ [建立工具](#建立工具) ｜ [測試工具](#測試工具) ｜ [讀懂重點](#讀懂重點) ｜ [自己改改看](#自己改改看) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 🛠️ 實作步驟
+請模型加總 CSV 的金額時，它可能漏掉幾列或算錯。這個工具會真正開啟上傳的檔案，由 Python 統計，並在處理時顯示進度。
 
-1. 在 OpenWebUI 介面，進入 **Workspace (工作區) → Tools (工具)** 點擊新增。
-2. 名稱定義為 `FileAnalyzerTool`。
-3. 將以下完整結構的 Python 程式碼貼上：
+![使用者上傳 CSV，工具從 __files__ 取得路徑，讀取並統計，同時回報進度](../images/csv-tool.svg)
 
-### 🐍 Python 程式碼範例
+## 建立工具
+
+1. 到「**工作區 → 工具**」，新增一個工具。
+2. 貼上 [csv_summary_tool.py](../工具範例/csv_summary_tool.py) 的完整內容。
+3. 確認名稱與說明，再儲存。
+
+<details>
+<summary>查看完整程式碼</summary>
 
 ```python
-from typing import Callable, Awaitable, Any, List
+"""
+title: CSV 欄位統計
+description: 讀取使用者上傳的 CSV，計算筆數與數字欄位的總和、平均
+version: 2.0.0
+"""
+
 import asyncio
+import csv
+from pathlib import Path
+from typing import Awaitable, Callable
+
+MAX_BYTES = 5 * 1024 * 1024
+
 
 class Tools:
-    def __init__(self):
-        pass
-
-    async def analyze_uploaded_document(
+    async def summarize_csv(
         self,
-        query: str,
-        __files__: List[dict] = [],
-        __event_emitter__: Callable[[dict], Awaitable[None]] = None
+        __files__: list[dict] | None = None,
+        __event_emitter__: Callable[[dict], Awaitable[None]] | None = None,
     ) -> str:
         """
-        當使用者要求檢查或解析上傳的檔案時，使用這個工具。
-        此工具會讀取檔案 Metadata 並發送即時進度狀態給前端畫面。
-        
-        :param query: 使用者原本提出的任何要求。
-        :param __files__: (勿填) 系統自動注入的使用者上傳檔案列表。
-        :param __event_emitter__: (勿填) 系統自動注入的狀態回報發射器。
+        讀取使用者在對話中上傳的 CSV，統計資料筆數，以及每個數字欄位的總和與平均。
         """
+        files = [f for f in (__files__ or []) if self._name(f).lower().endswith(".csv")]
+        if not files:
+            return "沒有找到 CSV 檔案。請先上傳副檔名為 .csv 的檔案。"
 
-        # 1. 檢查是否有收到檔案
-        if not __files__:
-            if __event_emitter__:
-                await __event_emitter__({
-                    "type": "status",
-                    "data": {"description": "❌ 警告：沒有偵測到上傳檔案", "done": True}
-                })
-            return "系統未偵測到您的檔案，請確認是否上傳成功。"
+        results = []
+        for item in files:
+            name = self._name(item)
+            await self._status(__event_emitter__, f"正在讀取 {name}", False)
+            try:
+                # 讀檔放到另一個執行緒，避免其他使用者跟著等待。
+                results.append(await asyncio.to_thread(self._summarize, name, item))
+            except (OSError, KeyError, TypeError, ValueError, csv.Error) as error:
+                results.append(f"{name}：無法讀取（{type(error).__name__}）")
 
-        try:
-            # 2. 通知前端開始工作 (顯示 Loading 圖示)
-            if __event_emitter__:
-                await __event_emitter__({
-                    "type": "status",
-                    "data": {"description": "⏳ 正在讀取並解析您上傳的檔案...", "done": False}
-                })
+        await self._status(__event_emitter__, f"已處理 {len(files)} 個檔案", True)
+        return "\n\n".join(results)
 
-            # 3. 模擬一個需要耗時運算的情境 (例如：呼叫外部伺服器或做大量矩陣運算)
-            await asyncio.sleep(3) 
+    def _name(self, item: dict) -> str:
+        return item.get("name") or (item.get("file") or {}).get("filename") or ""
 
-            # 4. 讀取並整理檔案資訊
-            files_info = []
-            for f in __files__:
-                filename = f.get('filename', 'Unknown')
-                file_id = f.get('id', 'N/A')
-                # 這裡僅取得檔名與 ID，實戰中您可能需要利用 file_id 去伺服器路徑下讀取實體檔案內容
-                files_info.append(f"檔名: {filename} (ID: {file_id})")
+    async def _status(self, emitter, text: str, done: bool) -> None:
+        if emitter:
+            await emitter({"type": "status", "data": {"description": text, "done": done}})
 
-            final_report = "\n".join(files_info)
+    def _summarize(self, name: str, item: dict) -> str:
+        path = Path(item["file"]["path"])
+        if path.stat().st_size > MAX_BYTES:
+            return f"{name}：檔案超過 5 MB，請先縮小資料範圍。"
 
-            # 5. 回報工作完成
-            if __event_emitter__:
-                await __event_emitter__({
-                    "type": "status",
-                    "data": {"description": "✅ 檔案解析完成！", "done": True}
-                })
+        # utf-8-sig 可同時讀取一般 UTF-8，以及 Excel 另存的 CSV UTF-8。
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            rows = list(csv.DictReader(source))
+        if not rows:
+            return f"{name}：沒有資料列。"
 
-            # 將結果傳回給 LLM 進行最後語意整理
-            return f"以下是您上傳的檔案清單分析結果：\n{final_report}\n\n指令(請直接告訴使用者)：我已幫您檢查完畢了。"
+        lines = [f"{name}：共 {len(rows)} 筆資料"]
+        for column in rows[0]:
+            numbers = self._numbers(rows, column)
+            if numbers:
+                total = sum(numbers)
+                lines.append(f"- {column}：總和 {total:,.2f}，平均 {total / len(numbers):,.2f}")
+        return "\n".join(lines)
 
-        except Exception as e:
-            # 發生失敗時的除錯處理
-            if __event_emitter__:
-                await __event_emitter__({
-                    "type": "status",
-                    "data": {"description": "❌ 解析失敗，發生錯誤！", "done": True}
-                })
-            return f"分析工具發生嚴重錯誤：{str(e)}"
+    def _numbers(self, rows: list[dict], column: str) -> list[float]:
+        # 只有整欄都是數字時才統計，空白儲存格略過。
+        numbers = []
+        for row in rows:
+            text = (row[column] or "").replace(",", "").strip()
+            if not text:
+                continue
+            try:
+                numbers.append(float(text))
+            except ValueError:
+                return []
+        return numbers
 ```
 
+</details>
+
+## 測試工具
+
+1. 下載 [sales.csv](../工具範例/sales.csv)。內容是四筆虛構銷售資料。
+
+```csv
+日期,商品,數量,金額
+2026-12-01,咖啡豆,3,1350
+2026-12-02,濾紙,10,500
+2026-12-03,手沖壺,1,"1,280"
+2026-12-04,咖啡豆,2,900
+```
+
+2. 開啟新對話，在「**+**」選單開啟這個工具。
+3. 上傳 `sales.csv`，等待處理完成。
+4. 輸入「請用工具統計這個檔案，金額總共多少？」。
+
+**預期結果**：先出現「正在讀取 sales.csv」，完成後顯示「已處理 1 個檔案」。回答的金額總和是 `4,030`，平均是 `1,007.50`。
+
+5. 開啟另一個新對話，不上傳檔案，直接要求統計。
+
+**預期結果**：回答提醒先上傳 CSV。
+
+## 讀懂重點
+
+### 取得檔案
+
+Open WebUI 自動傳入 `__files__`。程式先檢查副檔名，再從 `item["file"]["path"]` 開啟檔案。模型不能指定路徑，因此無法藉此讀取伺服器（Server）上的其他檔案。
+
+### 回報進度
+
+```python
+await emitter({"type": "status", "data": {"description": "正在讀取", "done": False}})
+```
+
+- `description` 是顯示在回答上方的文字。
+- `done` 為 `False` 時表示仍在處理，完成後一定要送出 `True`。
+
+### 處理不同情況
+
+| 情況 | 做法 |
+| --- | --- |
+| Excel 另存的 CSV | 使用 `utf-8-sig`，避免第一個欄位名稱出現多餘符號 |
+| 金額包含逗號，例如 `1,280` | 計算前移除千分位符號 |
+| 整欄不是數字 | 略過該欄 |
+| 檔案超過 5 MB | 停止處理，請使用者縮小範圍 |
+| 檔案損壞或編碼不同 | 回傳說明，繼續處理其他檔案 |
+
+## 自己改改看
+
+讓工具同時列出每個數字欄位的最大值。
+
+<details>
+<summary>查看參考答案</summary>
+
+把 `_summarize` 中加入統計結果的那一行，換成以下內容：
+
+```python
+                lines.append(
+                    f"- {column}：總和 {total:,.2f}，平均 {total / len(numbers):,.2f}，"
+                    f"最大值 {max(numbers):,.2f}"
+                )
+```
+
+`sales.csv` 的金額最大值是 `1,350.00`。
+
+</details>
+
+[↑ 回到本章導覽](#範例三讀取-csv)
+
+## 常見問題
+
+| 狀況 | 處理方式 |
+| --- | --- |
+| 顯示沒有找到 CSV | 檢查副檔名，並確認檔案已處理完成 |
+| 顯示 `UnicodeDecodeError` | 在 Excel 另存新檔，類型選擇「CSV UTF-8（逗號分隔）」 |
+| 顯示 `FileNotFoundError` | 可能使用雲端儲存，或原始檔案已刪除 |
+| 模型直接回答，沒有使用工具 | 在問題中寫明「請用工具統計」，並確認已開啟工具 |
+
+## 自我檢核
+
+- [ ] 統計結果與預期相同。
+- [ ] 能看到開始與完成的進度文字。
+- [ ] 能說明為什麼不讓模型填寫檔案路徑。
+
 ---
 
-## 🚀 測試與運作原理
-
-1. 儲存工具並確認掛載後，請開啟對話視窗。
-2. 點擊對話視窗的 `+` 上傳一份隨意的測試檔案（例如隨便一張圖片或 Markdown 檔）。
-3. 接著輸入：「`請幫我執行檔案的詳細檢查。`」
-4. **觀察畫面變化：**
-   * 您會立刻在畫面上看到一個轉圈動畫寫著 **「⏳ 正在讀取並解析您上傳的檔案...」**
-   * 三秒鐘後，這段字會變成綠色打勾字樣 **「✅ 檔案解析完成！」**
-   * 隨後 AI 會結合工具算出的結果，回報您上傳的檔名與內部 ID！
-
----
-
-> 💡 **結語**：
-> 這個範例極其重要，因為在串接企業內部資料庫或是處理大型 Excel 時，往往需要數秒鐘甚至數十秒鐘的運算。
-> 若沒有 `__event_emitter__`，使用者會看著畫面發呆以為樹莓派當機了。加上這個狀態推播，就能創造出專業且流暢的 AI 使用者體驗 (UX)！
+[⬅️ 範例二：精準計算機](./範例2_基礎Python工具_計算機.md) ｜ [🏠 回技能總覽](./README.md) ｜ [應用範例 ➔](../OpenWebUI應用.md)

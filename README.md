@@ -38,6 +38,8 @@
 
 ## 擴充 Open WebUI
 
+完整章節順序與練習檔案，請看 [Open WebUI 總覽](./OpenWebUI/README.md)。
+
 ### 不寫程式的功能
 
 | 教材 | 用途 |
@@ -46,6 +48,8 @@
 | [遊樂場](./OpenWebUI/遊樂場.md) | 比較模型能力與提示詞效果 |
 | [檢索增強生成（RAG）](./OpenWebUI/檢索增強生成_RAG.md) | 讓模型依據你的文件回答 |
 | [跨語言的嵌入模型](./OpenWebUI/跨語言的embedding模型.md) | 用中文查詢英文文件 |
+| [技能（Skills）](./OpenWebUI/技能/README.md) | 教模型依固定步驟與格式完成工作 |
+| [應用範例](./OpenWebUI/OpenWebUI應用.md) | 把文件、技能與工具組合成完整應用 |
 
 ### 需要 Python 的功能
 
@@ -55,7 +59,6 @@
 | --- | --- | --- |
 | 修改每次對話的內容、加按鈕，或新增自訂模型 | [函式（Functions）](./OpenWebUI/Functions/README.md) | 管理員控制台 → 函式 |
 | 讓模型自行決定何時查資料或執行動作 | [工具（Tools）](./OpenWebUI/工具.md) | 工作區 → 工具 |
-| 教模型依固定方法完成某類工作 | [技能（Skills）](./OpenWebUI/技能/README.md) | 工作區 → 技能 |
 | 用標準協定連接外部工具與資料 | [模型上下文協定（MCP）](./OpenWebUI/mcp/README.md) | 設定 → 外掛功能 |
 | 把多個步驟串成固定流程，或搬移舊版 Pipelines | [流程設計（Pipeline）](./OpenWebUI/pipeline/README.md) | 管理員控制台 → 函式 |
 

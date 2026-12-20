@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1148 472"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>RAG 的兩個階段</title>
+  <desc>加入文件時先切成片段並轉成向量；提出問題時找出最接近的片段，再交給模型回答。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="574.152" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">RAG 的兩個階段</text>
+  <rect x="40" y="96" width="226.576" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="153.288" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">加入文件</text>
+  <text x="153.288" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">取出文字</text>
+  <path d="M272.576 159 L314.576 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="320.576" y="96" width="226.576" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="433.864" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">切成片段</text>
+  <text x="433.864" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">每段約數百字</text>
+  <path d="M553.152 159 L595.152 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="601.152" y="96" width="226.576" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="714.44" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">嵌入模型</text>
+  <text x="714.44" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">文字轉成向量</text>
+  <path d="M833.728 159 L875.728 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="881.728" y="96" width="226.576" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="995.016" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">向量資料庫</text>
+  <text x="995.016" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">儲存片段與向量</text>
+  <rect x="40" y="306" width="226.576" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="153.288" y="346" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">提出問題</text>
+  <text x="153.288" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">也轉成向量</text>
+  <path d="M272.576 369 L314.576 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="320.576" y="306" width="226.576" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="433.864" y="346" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">搜尋片段</text>
+  <text x="433.864" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">找出意思最接近的</text>
+  <text x="433.864" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">前幾個片段</text>
+  <path d="M553.152 369 L595.152 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="601.152" y="306" width="226.576" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="714.44" y="346" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">語言模型（LLM）</text>
+  <text x="714.44" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">閱讀片段與問題</text>
+  <path d="M833.728 369 L875.728 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="881.728" y="306" width="226.576" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="995.016" y="346" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">回答</text>
+  <text x="995.016" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">附上來源</text>
+</svg>

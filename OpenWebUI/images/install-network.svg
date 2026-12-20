@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1169 472"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>兩種安裝方式如何連到 Ollama</title>
+  <desc>主機網路的容器使用 127.0.0.1 連到 Ollama，橋接網路的容器使用 host.docker.internal。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="584.56" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">兩種安裝方式如何連到 Ollama</text>
+  <rect x="40" y="96" width="327.04" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="203.52" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">Open WebUI 容器</text>
+  <text x="203.52" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">Raspberry Pi</text>
+  <text x="203.52" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">主機網路</text>
+  <path d="M373.04 159 L415.04 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="421.04" y="96" width="327.04" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="584.56" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">127.0.0.1:11434</text>
+  <text x="584.56" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">與主機使用相同網路</text>
+  <path d="M754.08 159 L796.08 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="802.08" y="96" width="327.04" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="965.6" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">Ollama</text>
+  <text x="965.6" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">安裝在同一台主機</text>
+  <rect x="40" y="306" width="327.04" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="203.52" y="346" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">Open WebUI 容器</text>
+  <text x="203.52" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">Windows、Mac</text>
+  <text x="203.52" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">Docker Desktop</text>
+  <path d="M373.04 369 L415.04 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="421.04" y="306" width="327.04" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="584.56" y="346" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">host.docker.internal</text>
+  <text x="584.56" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">埠號（Port）11434</text>
+  <path d="M754.08 369 L796.08 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="802.08" y="306" width="327.04" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="965.6" y="346" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">Ollama</text>
+  <text x="965.6" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">安裝在同一台電腦</text>
+</svg>

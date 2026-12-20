@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 810 472"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>跨語言搜尋的差別</title>
+  <desc>以英文為主的模型無法讓中文問題對應到英文答案，多語模型可以找出意思相同的段落。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="405.16" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">跨語言搜尋的差別</text>
+  <rect x="40" y="96" width="207.44" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="143.72" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">中文問題</text>
+  <text x="143.72" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">探針要插多深？</text>
+  <path d="M253.44 159 L295.44 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="301.44" y="96" width="207.44" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="405.16" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">英文為主的模型</text>
+  <text x="405.16" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">無法比較</text>
+  <text x="405.16" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">中英文的意思</text>
+  <path d="M514.88 159 L556.88 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="562.88" y="96" width="207.44" height="126" rx="14" fill="#F1EBFB" stroke="#6B46A8" stroke-width="2.5" />
+  <text x="666.6" y="136" font-size="23" font-weight="700" fill="#6B46A8" text-anchor="middle">找到無關段落</text>
+  <text x="666.6" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">正確答案排在後面</text>
+  <rect x="40" y="306" width="207.44" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="143.72" y="346" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">中文問題</text>
+  <text x="143.72" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">探針要插多深？</text>
+  <path d="M253.44 369 L295.44 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="301.44" y="306" width="207.44" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="405.16" y="346" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">多語模型</text>
+  <text x="405.16" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">把相同意思</text>
+  <text x="405.16" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">放在接近的位置</text>
+  <path d="M514.88 369 L556.88 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="562.88" y="306" width="207.44" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="666.6" y="346" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">找到英文答案</text>
+  <text x="666.6" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">3 to 4 inches</text>
+</svg>

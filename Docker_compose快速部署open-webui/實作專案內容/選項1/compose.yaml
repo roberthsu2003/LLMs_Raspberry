@@ -1,23 +1,24 @@
-version: "3.9"
+name: open-webui-host
 
 services:
-    open-webui:
-        image: ghcr.io/open-webui/open-webui:main
-        container_name: open-webui
-        restart: always
-        network_mode: host
-        volumes:
-            - open-webui:/app/backend/data
-        environment:
-            OLLAMA_BASE_URL: http://127.0.0.1:11434
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: always
+    network_mode: host # 直接使用 Raspberry Pi 的網路
+    volumes:
+      - open-webui:/app/backend/data # 帳號、對話與設定
+    environment:
+      OLLAMA_BASE_URL: http://127.0.0.1:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-} # 登入用的金鑰，留空時自動產生
 
-    cloudflared:
-        image: cloudflare/cloudflared:latest
-        container_name: cloudflared
-        restart: unless-stopped
-        network_mode: host
-        command: tunnel run --token ${CLOUDFLARE_TOKEN}
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    network_mode: host
+    command: tunnel run --token ${CLOUDFLARE_TOKEN:?請先在 .env 填入 Cloudflare 權杖}
 
 volumes:
-    open-webui:
-        external: true
+  open-webui:
+    external: true # 使用事先建立的 Volume，避免誤刪資料

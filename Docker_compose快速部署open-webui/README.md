@@ -1,479 +1,155 @@
-# 使用 Docker Compose 快速部署 Open-WebUI 相關容器
+[🏠 課程總覽](../README.md) › Docker Compose 部署
 
-## 📋 目錄
+# 使用 Docker Compose 部署 Open WebUI
 
-- [前言](#前言)
-- [部署選項一覽](#部署選項一覽)
-- [選項 0:Open-WebUI + Gemini API KEY](#選項-0open-webui--gemini-api-key)
-- [選項 1：Open-WebUI + Cloudflare Tunnel-Host Network 模式](#選項-1open-webui--cloudflare-tunnel-host-network-模式)
-- [選項 2：Open-WebUI + Cloudflare Tunnel-Bridge Network 模式](#選項-2open-webui--cloudflare-tunnel-bridge-network-模式)
-- [選項 3：Open-WebUI + Cloudflare Tunnel + MCPO](#選項-3open-webui--cloudflare-tunnel--mcpo)
-- [選項 4：Open-WebUI + Cloudflare Tunnel + Pipeline](#選項-4open-webui--cloudflare-tunnel--pipeline)
-- [選項 5：Open-WebUI + Cloudflare Tunnel + Pipeline + MCPO](#選項-5open-webui--cloudflare-tunnel--pipeline--mcpo)
+用 `docker run` 安裝 Open WebUI 後，換一台機器或修改設定時，必須重新找出當時輸入的長指令。**Docker Compose** 把這些設定存成一個檔案，之後只要執行 `docker compose up -d`，就能重現相同環境。
 
----
+本單元提供可直接使用的設定檔，從區域網路使用到公開網址都有對應做法。
 
-## 前言
+## 先備知識與環境需求
 
-本教學假設 **Docker 與 Ollama 已安裝在 Raspberry Pi 本機**。
+- Raspberry Pi 已[安裝 Docker](../Docker/raspberry安裝docker.md)與 [Ollama](../ollama安裝流程說明/README.md)，並至少下載一個模型。
+- 能透過終端機連線到 Raspberry Pi。
+- 需要公開網址時，已準備網域並[建立 Cloudflare Tunnel](../tunnel/cloudflare_tunnel.md#步驟二建立-tunnel)。
 
-採用 **bridge network** 模式為主，可快速部署以下組合：
+## 選擇部署方式
 
-- Open-WebUI
-- Cloudflare Tunnel（對外曝光服務）
-- Pipeline Server
-- MCPO Server
+| 方式 | 適合的情況 | 設定檔 |
+| --- | --- | --- |
+| [選項 0：加入 Gemini 雲端模型](./實作專案內容/選項0/README.md) | 只在區域網路使用，並需要雲端模型 | [`compose.yaml`](./實作專案內容/選項0/compose.yaml) |
+| [選項 1：主機網路與公開網址](./實作專案內容/選項1/README.md) | 希望設定最少，不打算加入其他服務 | [`compose.yaml`](./實作專案內容/選項1/compose.yaml) |
+| [選項 2：橋接網路與公開網址](./實作專案內容/選項2/README.md) | 日後會加入 MCP 等服務，**多數情況建議使用** | [`compose.yaml`](./實作專案內容/選項2/compose.yaml) |
+| [選項 3：加入 MCP 工具](../OpenWebUI/mcp/整合使用open-webui和cloudflare_tunnel.md) | 讓模型查詢時間或使用外部工具 | [MCP 單元的範例](../OpenWebUI/mcp/實作範例/整合使用open-webui和cloudflare_tunnel/README.md) |
 
----
+<details>
+<summary>原本的選項 4 與選項 5（Pipeline）</summary>
 
-## 部署選項一覽
+官方已停止維護 Pipeline Server，也不再修補安全性問題，因此移除這兩種部署方式。
 
-| 選項 | 包含服務 | 適用情境 |
-|------|----------|----------|
-| **1** | Open-WebUI + Cloudflare Tunnel (Host Network) | 基本部署，Ollama 與 Open-WebUI 共用 `127.0.0.1` |
-| **2** | Open-WebUI + Cloudflare Tunnel (Bridge Network) | 基本部署，推薦，易與 MCPO、Pipeline 等服務整合 |
-| **3** | Open-WebUI + Cloudflare Tunnel + MCPO | 需要 MCP 工具（如時間查詢） |
-| **4** | Open-WebUI + Cloudflare Tunnel + Pipeline | 需要自訂 Pipeline 流程 |
-| **5** | Open-WebUI + Cloudflare Tunnel + Pipeline + MCPO | 完整功能一次部署 |
+- 想建立多步驟流程，請使用 [Open WebUI 內建的 Pipe 函式](../OpenWebUI/pipeline/README.md)，不需要增加容器（Container）。
+- 已經部署舊版時，請依照[搬移步驟](../OpenWebUI/pipeline/Pipeline_02_整合Cloudflare/README.md)備份並停用。
+- 原本使用選項 5 時，可部署選項 3，再安裝 Pipe 函式。
 
----
+</details>
 
-## 選項 0:Open-WebUI + Gemini API KEY
+### 主機網路與橋接網路的差別
 
-**docker-compose.yml**
+| 比較 | 主機網路（Host Network） | 橋接網路（Bridge Network） |
+| --- | --- | --- |
+| 比喻 | 住在同一間房子 | 各有房間，用名字互相聯絡 |
+| 連到 Ollama | `http://127.0.0.1:11434` | `http://host.docker.internal:11434` |
+| 連到 Open WebUI | `http://127.0.0.1:8080` | `http://open-webui:8080` |
+| Ollama 設定 | 不需修改 | 需要接受來自容器的連線 |
+| 加入其他服務 | 要自行避免埠號（Port）重複 | 容器可用服務名稱互相連線 |
 
-```yaml
-services:
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8080:8080" # 宿主機可用 http://localhost:8080 存取
-    volumes:
-      - open-webui:/app/backend/data
-    environment:
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-    extra_hosts:
-      - "host.docker.internal:host-gateway" # Linux/Raspberry Pi 需要這行才能解析
+## 快速開始
 
-volumes:
-  open-webui:
-    name: open-webui
+以下以選項 2 為例。
 
-networks:
-  webui-net:
-    name: webui-net
-    driver: bridge
-```
-
-**.env**
+1. 下載本專案並進入資料夾。
 
 ```bash
-GEMINI_API_KEY=個人的API KEY
+git clone https://github.com/roberthsu2003/LLMs_Raspberry.git
+cd LLMs_Raspberry/Docker_compose快速部署open-webui/實作專案內容/選項2
 ```
 
-## 選項 1：Open-WebUI + Cloudflare Tunnel-Host Network 模式
-
-![host network 模式](./images/pic1.png)
-
-適合需要 **Open-WebUI、Cloudflare Tunnel、Ollama 共用 `127.0.0.1`** 的情境。
-
-**實作專案目錄檔案結構**
-
-[實作專案目錄檔案結構](./實作專案內容/選項1)
-
-**架構關係圖：**
-
-```
-[ Internet ]
-     │
-     ▼
-Cloudflare Tunnel (cloudflared)
-     │
-     ▼
-host 主機
-     ├── Open-WebUI : http://127.0.0.1:8080
-     └── Ollama     : http://127.0.0.1:11434
-```
-
-> **重要觀念：** Tunnel 連線目標是 **host 主機上的服務**，不是 cloudflared 容器本身。
-
-#### 建立 docker-compose.yml
-
-```yaml
-version: "3.9"
-
-services:
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    network_mode: host
-    volumes:
-      - open-webui:/app/backend/data
-    environment:
-      OLLAMA_BASE_URL: http://127.0.0.1:11434
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: cloudflared
-    restart: unless-stopped
-    network_mode: host
-    command: tunnel run --token <YOUR_CLOUDFLARE_TOKEN>
-
-volumes:
-  open-webui:
-    external: true
-```
-
-#### 啟動與管理
+2. 建立資料 Volume。已經存在時，不會影響原有資料。
 
 ```bash
-# 啟動
-docker compose up -d
-
-# 檢查狀態
-docker compose ps
-
-# 查看 cloudflared 日誌（排錯用）
-docker compose logs -f cloudflared
+docker volume create open-webui
 ```
 
-#### .env 設定
+3. 建立網路。已經存在時會直接略過。
 
-**1. 使用 .env 管理 Token**
-
-建立 `.env`：
-
-```
-CLOUDFLARE_TOKEN=your_token_here
+```bash
+docker network inspect webui-net >/dev/null 2>&1 || docker network create webui-net
 ```
 
-在 docker-compose.yml 中改為：
+4. 依照[選項 2 的步驟](./實作專案內容/選項2/README.md#啟動服務)填寫 `.env` 並啟動。
 
-```yaml
-command: tunnel run --token ${CLOUDFLARE_TOKEN}
+**預期結果**：在同一個區域網路開啟 `http://<樹莓派IP>:8080`，能看到 Open WebUI 的註冊或登入畫面。
+
+> 第一個註冊的帳號會成為管理員。請先在區域網路完成註冊，再開放公開網址。
+
+## 日常管理
+
+下列指令都要在 `compose.yaml` 所在的資料夾執行。
+
+| 想做的事 | 指令 |
+| --- | --- |
+| 查看服務狀態 | `docker compose ps` |
+| 查看 Open WebUI 紀錄 | `docker compose logs --tail 50 open-webui` |
+| 修改 `.env` 後重新套用 | `docker compose up -d` |
+| 停止並移除容器，保留資料 | `docker compose down` |
+
+### 備份資料
+
+帳號、對話與函式都存放在 `open-webui` Volume。更新前請先備份。
+
+1. 停止 Open WebUI，避免備份時資料仍在變動。
+
+```bash
+docker compose stop open-webui
 ```
 
-**2. 添加依賴關係**
+2. 將資料壓縮到目前的資料夾。
 
-可加上 `depends_on` 確保啟動順序（host 模式下非必要）。
-
----
-
-## 選項 2：Open-WebUI + Cloudflare Tunnel-Bridge Network 模式
-
-![bridge network 模式](./images/pic2.png)
-
-容器各自有獨立網路命名空間，透過 Docker 網路互通。較易與其他服務（MCPO、Pipeline）整合。
-
-**實作專案目錄檔案結構**
-
-[實作專案目錄檔案結構](./實作專案內容/選項2)
-
-#### 建立 docker-compose.yml
-
-```yaml
-version: "3.9"
-
-services:
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8080:8080"
-    volumes:
-      - open-webui:/app/backend/data
-    environment:
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: cloudflared
-    restart: unless-stopped
-    networks:
-      - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
-
-volumes:
-  open-webui:
-    external: true
-
-networks:
-  webui-net:
-    name: webui-net
-    driver: bridge
+```bash
+docker run --rm -v open-webui:/data:ro -v "$PWD":/backup alpine \
+  tar czf /backup/open-webui-backup.tar.gz -C /data .
 ```
 
-#### Cloudflare Tunnel 設定
+3. 確認檔案存在，而且大小不是 0。
 
-在 Cloudflare Dashboard 的 Tunnel 設定中，將 Public Hostname 指向：
-
-```
-http://open-webui:8080
+```bash
+ls -lh open-webui-backup.tar.gz
 ```
 
-#### 啟動與管理
+4. 重新啟動。
+
+```bash
+docker compose start open-webui
+```
+
+> 備份檔包含對話與金鑰（Key）。請移到安全的位置，不可上傳到 GitHub。
+
+### 更新版本
+
+1. 完成上方的備份。
+2. 下載新版映像檔（Image）。
+
+```bash
+docker compose pull
+```
+
+3. 使用新版重新建立容器。
 
 ```bash
 docker compose up -d
-docker compose ps
-docker compose logs -f cloudflared
 ```
 
----
+**預期結果**：`docker compose ps` 顯示 `healthy`，登入後仍有原本的對話。第一次啟動新版可能需要等待資料更新。
 
-## 選項 3：Open-WebUI + Cloudflare Tunnel + MCPO
+### 改用另一個選項
 
-### 專案結構
+各選項使用相同的容器名稱與資料，不能同時執行。
 
-```
-mcpo-project/
-├── docker-compose.yml
-├── .env
-└── mcpo/
-    └── Dockerfile
-```
+1. 在目前使用的資料夾執行 `docker compose down`。
+2. 進入新選項的資料夾。
+3. 依照該選項的步驟啟動。
 
-### Dockerfile（mcpo/Dockerfile）
+帳號與對話會保留。若改變網路方式，也要修改 Cloudflare 的服務網址。
 
-```dockerfile
-FROM python:3.11-slim
+## 常見問題
 
-WORKDIR /app
+| 現象 | 處理方式 |
+| --- | --- |
+| `external volume "open-webui" not found` | 執行 `docker volume create open-webui` |
+| `network webui-net declared as external, but could not be found` | 執行[快速開始](#快速開始)的第 3 步 |
+| `container name "/open-webui" is already in use` | 先在舊資料夾執行 `docker compose down`。若容器由 `docker run` 建立，執行 `docker stop open-webui` 與 `docker rm open-webui`，Volume 內的資料會保留 |
+| 登入後沒有原本的對話 | 用 `docker volume ls` 找出舊 Volume，再修改 `compose.yaml` 的名稱 |
+| 每次更新後都要重新登入 | 在 `.env` 設定固定的 `WEBUI_SECRET_KEY` |
+| 模型選單沒有 Ollama 模型 | 查看該選項頁面的常見問題 |
+| 修改 `compose.yaml` 的模型網址沒有作用 | 曾在網頁儲存連線時，會以網頁設定為準。請到 **管理員控制台 → 設定 → 連線** 修改 |
 
-RUN pip install --no-cache-dir mcpo mcp-server-time
-
-EXPOSE 8000
-
-CMD ["mcpo", "--port", "8000", "--", "mcp-server-time", "--local-timezone=Asia/Taipei"]
-```
-
-### docker-compose.yml
-
-```yaml
-version: "3.9"
-
-services:
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8080:8080"
-    volumes:
-      - open-webui:/app/backend/data
-    environment:
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
-      MCP_ENABLE: "true"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  mcpo:
-    build: ./mcpo
-    container_name: mcpo
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8000:8000"
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: cloudflared
-    restart: unless-stopped
-    networks:
-      - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
-
-volumes:
-  open-webui:
-    external: true
-
-networks:
-  webui-net:
-    name: webui-net
-    driver: bridge
-```
-
-### Cloudflare Tunnel 設定
-
-Public Hostname 指向：`http://open-webui:8080`
-
-### 啟動方式
-
-```bash
-docker compose up -d --build
-```
-
----
-
-## 選項 4：Open-WebUI + Cloudflare Tunnel + Pipeline
-
-> **注意：** 此設定**不**對外暴露 Pipeline 的 9099 埠，僅能透過 Docker 內部網路存取。
-> Open-WebUI 連接 Pipeline 時，請使用：`http://pipelines:9099`
-
-> **注意：** Pipeline 的 `extra_hosts` 不可移除，否則無法解析 `host.docker.internal`，也就無法連線到 Raspberry Pi 上的 Ollama。
-
-```yaml
-version: "3.9"
-
-services:
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8080:8080"
-    volumes:
-      - open-webui:/app/backend/data
-    environment:
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  pipelines:
-    image: ghcr.io/open-webui/pipelines:main
-    container_name: pipelines
-    restart: always
-    networks:
-      - webui-net
-    volumes:
-      - pipelines:/app/pipelines
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: cloudflared
-    restart: unless-stopped
-    networks:
-      - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
-
-volumes:
-  open-webui:
-    external: true
-  pipelines:
-    external: true
-
-networks:
-  webui-net:
-    name: webui-net
-    driver: bridge
-```
-
-### Open-WebUI Pipeline 設定
-
-在 Open-WebUI 管理員控制台 → Pipelines 中，將 Pipeline 的 URL 設為：
-
-```
-http://pipelines:9099
-```
-
----
-
-## 選項 5：Open-WebUI + Cloudflare Tunnel + Pipeline + MCPO
-
-完整部署所有服務。
-
-### 專案結構
-
-```
-full-project/
-├── docker-compose.yml
-├── .env
-└── mcpo/
-    └── Dockerfile
-```
-
-### docker-compose.yml
-
-```yaml
-version: "3.9"
-
-services:
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8080:8080"
-    volumes:
-      - open-webui:/app/backend/data
-    environment:
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
-      MCP_ENABLE: "true"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  pipelines:
-    image: ghcr.io/open-webui/pipelines:main
-    container_name: pipelines
-    restart: always
-    networks:
-      - webui-net
-    volumes:
-      - pipelines:/app/pipelines
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  mcpo:
-    build: ./mcpo
-    container_name: mcpo
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "8000:8000"
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: cloudflared
-    restart: unless-stopped
-    networks:
-      - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
-
-volumes:
-  open-webui:
-    external: true
-  pipelines:
-    external: true
-
-networks:
-  webui-net:
-    name: webui-net
-    driver: bridge
-```
-
-### 設定重點
-
-| 項目 | 設定值 |
-|------|--------|
-| **Pipeline URL**（Open-WebUI 內） | `http://pipelines:9099` |
-| **MCP 工具 URL**（Open-WebUI 內） | `http://mcpo:8000` |
-| **Cloudflare Tunnel** | 指向 `http://open-webui:8080` |
-
-### 啟動方式
-
-```bash
-docker compose up -d --build
-```
-
----
+[🏠 回課程總覽](../README.md)

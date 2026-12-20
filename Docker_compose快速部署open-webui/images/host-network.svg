@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1122 262"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>主機網路：共用 Raspberry Pi 的網路</title>
+  <desc>外部使用者經由 Cloudflare 連到 cloudflared，再以 127.0.0.1 的 8080 連到 Open WebUI，Open WebUI 以 127.0.0.1 的 11434 連到 Ollama。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="561" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">主機網路：共用 Raspberry Pi 的網路</text>
+  <rect x="40" y="96" width="220" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="150" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">外部使用者</text>
+  <text x="150" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">開啟公開網址</text>
+  <path d="M266 159 L308 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="314" y="96" width="220" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="424" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">cloudflared</text>
+  <text x="424" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">接收 Cloudflare</text>
+  <text x="424" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">轉送的連線</text>
+  <path d="M540 159 L582 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="588" y="96" width="220" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="698" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">Open WebUI</text>
+  <text x="698" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">127.0.0.1:8080</text>
+  <path d="M814 159 L856 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="862" y="96" width="220" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="972" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">Ollama</text>
+  <text x="972" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">127.0.0.1:11434</text>
+</svg>

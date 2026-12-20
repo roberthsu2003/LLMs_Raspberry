@@ -1,0 +1,29 @@
+name: open-webui-gemini
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: always
+    networks:
+      - webui-net
+    ports:
+      - "8080:8080" # 區域網路可用 http://<樹莓派IP>:8080 開啟
+    volumes:
+      - open-webui:/app/backend/data # 帳號、對話與設定
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      # Gemini 提供 OpenAI 相容格式，因此使用 OPENAI_ 開頭的設定
+      OPENAI_API_BASE_URLS: https://generativelanguage.googleapis.com/v1beta/openai
+      OPENAI_API_KEYS: ${GEMINI_API_KEY:?請先在 .env 填入 Gemini API 金鑰}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-} # 登入用的金鑰，留空時自動產生
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # 讓容器連到 Raspberry Pi 上的 Ollama
+
+volumes:
+  open-webui:
+    external: true # 使用事先建立的 Volume，避免誤刪資料
+
+networks:
+  webui-net:
+    external: true # 使用事先建立的網路

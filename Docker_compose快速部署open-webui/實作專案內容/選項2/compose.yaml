@@ -1,3 +1,5 @@
+name: open-webui-bridge
+
 services:
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
@@ -6,13 +8,14 @@ services:
     networks:
       - webui-net
     ports:
-      - "8080:8080" # 宿主機可用 http://localhost:8080 存取
+      - "8080:8080" # 區域網路可用 http://<樹莓派IP>:8080 開啟
     volumes:
-      - open-webui:/app/backend/data
+      - open-webui:/app/backend/data # 帳號、對話與設定
     environment:
       OLLAMA_BASE_URL: http://host.docker.internal:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-} # 登入用的金鑰，留空時自動產生
     extra_hosts:
-      - "host.docker.internal:host-gateway" # Linux/Raspberry Pi 需要這行才能解析
+      - "host.docker.internal:host-gateway" # 讓容器連到 Raspberry Pi 上的 Ollama
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -20,14 +23,12 @@ services:
     restart: unless-stopped
     networks:
       - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
-    # cloudflared 指向 open-webui 的服務名稱與 port
+    command: tunnel run --token ${CLOUDFLARE_TOKEN:?請先在 .env 填入 Cloudflare 權杖}
 
 volumes:
   open-webui:
-    external: true
+    external: true # 使用事先建立的 Volume，避免誤刪資料
 
 networks:
   webui-net:
-    name: webui-net
-    driver: bridge
+    external: true # 使用事先建立的網路

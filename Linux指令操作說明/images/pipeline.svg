@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1014 262"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>用管道統計錯誤次數</title>
+  <desc>紀錄檔先由 grep 留下錯誤，再由 cut 取出訊息，排序後計算每種錯誤的次數。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="507.176" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">用管道統計錯誤次數</text>
+  <rect x="40" y="96" width="193.088" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="136.544" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">紀錄檔</text>
+  <text x="136.544" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">全部 7 行</text>
+  <path d="M239.088 159 L281.088 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="287.088" y="96" width="193.088" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="383.632" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">grep</text>
+  <text x="383.632" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">只留下 ERROR</text>
+  <text x="383.632" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">剩下 3 行</text>
+  <path d="M486.176 159 L528.176 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="534.176" y="96" width="193.088" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="630.72" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">cut 與 sort</text>
+  <text x="630.72" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">取出錯誤訊息</text>
+  <text x="630.72" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">並排序</text>
+  <path d="M733.264 159 L775.264 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="781.264" y="96" width="193.088" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="877.808" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">uniq -c</text>
+  <text x="877.808" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">計算每種錯誤</text>
+  <text x="877.808" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">的次數</text>
+</svg>

@@ -1,470 +1,194 @@
-# 教案：文字處理與搜尋工具
+[課程總覽](../../README.md) › [Linux 指令操作](../README.md) › 07 文字處理與搜尋
 
-## 課程核心目標
+**學習進度** ｜ [01 目錄操作](../01_目錄操作/README.md) ｜ [02 檔案操作](../02_檔案操作/README.md) ｜ [03 權限操作](../03_權限操作/README.md) ｜ [04 使用者與群組](../04_使用者與群組操作/README.md) ｜ [05 程式執行與系統服務](../05_程式執行模式與系統服務/README.md) ｜ [06 環境變數與 PATH](../06_環境變數與PATH/README.md) ｜ **07 文字處理與搜尋** ｜ [08 系統監控與軟體管理](../08_系統監控與軟體管理/README.md)
 
-讓學生透過實作，深刻理解以下三點：
-1. **文字搜尋工具 (`grep`)** 如何快速在檔案中尋找特定內容。
-2. **檔案搜尋工具 (`find`)** 如何根據條件搜尋檔案和目錄。
-3. **管道 (`|`) 與重定向** 如何組合多個指令，提升工作效率。
+# 07 文字處理與搜尋
 
----
+**本章導覽** ｜ [準備練習資料](#準備練習資料) ｜ [使用 grep 搜尋內容](#使用-grep-搜尋內容) ｜ [使用 find 尋找檔案](#使用-find-尋找檔案) ｜ [使用管道串接指令](#使用管道串接指令) ｜ [搜尋服務的紀錄](#搜尋服務的紀錄) ｜ [自己改改看](#自己改改看) ｜ [常見問題](#常見問題) ｜ [自我檢核](#自我檢核)
 
-## 1️⃣ grep：文字搜尋的利器
+Open WebUI 無法使用時，紀錄可能有數千行。逐行閱讀太慢，可以用 `grep` 找出錯誤，再用 `find` 找到相關檔案。將多個工具串接起來，就能快速縮小範圍。
 
-### 核心概念
+## 準備練習資料
 
-`grep` (Global Regular Expression Print) 是 Linux 中最常用的文字搜尋工具，可以在檔案或輸入中尋找符合條件的文字。
+1. 建立資料夾。
 
-**基本語法：**
 ```bash
-grep [選項] 搜尋模式 檔案名
+mkdir -p ~/linux-practice/search/logs
+cd ~/linux-practice/search
 ```
 
-### 基本使用
-
-| 指令 | 說明 | 範例 |
-| :--- | :--- | :--- |
-| `grep "關鍵字" 檔案` | 在檔案中搜尋關鍵字 | `grep "error" log.txt` |
-| `grep -i "關鍵字" 檔案` | 忽略大小寫搜尋 | `grep -i "ERROR" log.txt` |
-| `grep -n "關鍵字" 檔案` | 顯示行號 | `grep -n "error" log.txt` |
-| `grep -v "關鍵字" 檔案` | 反向搜尋（顯示不包含的行） | `grep -v "debug" log.txt` |
-| `grep -r "關鍵字" 目錄` | 遞迴搜尋目錄下所有檔案 | `grep -r "TODO" ~/projects` |
-| `grep -l "關鍵字" 檔案` | 只顯示包含關鍵字的檔案名 | `grep -l "error" *.log` |
-
-### 課堂示範：grep 基礎操作
-
-**目標：** 讓學生跟著老師一起操作，體驗 `grep` 的搜尋功能。
-
-| 老師操作 (Teacher's Action) | 預期結果 (Expected Outcome) | 解說重點 (Explanation Points) |
-| :--- | :--- | :--- |
-| **Step 1：建立測試日誌檔**<br>`cat > app.log << 'EOF'`<br>`2025-01-01 10:00:00 INFO: Application started`<br>`2025-01-01 10:05:00 ERROR: Database connection failed`<br>`2025-01-01 10:10:00 INFO: User logged in`<br>`2025-01-01 10:15:00 ERROR: File not found`<br>`2025-01-01 10:20:00 WARNING: Memory usage high`<br>`EOF` | 檔案 `app.log` 已建立 | 1. 使用 here-document 可以一次建立多行內容<br>2. 這是模擬的應用程式日誌檔 |
-| **Step 2：基本搜尋**<br>`grep "ERROR" app.log` | 顯示包含 "ERROR" 的兩行 | 1. `grep` 會找出所有包含關鍵字的行<br>2. 預設會高亮顯示匹配的文字 |
-| **Step 3：顯示行號**<br>`grep -n "ERROR" app.log` | 顯示行號和內容，例如：<br>`2:2025-01-01 10:05:00 ERROR: ...`<br>`4:2025-01-01 10:15:00 ERROR: ...` | 1. `-n` 參數會顯示行號<br>2. 這在除錯時非常有用 |
-| **Step 4：忽略大小寫**<br>`grep -i "error" app.log` | 同樣找到兩行 ERROR | 1. `-i` 參數會忽略大小寫<br>2. 這樣可以找到 "error"、"ERROR"、"Error" 等 |
-| **Step 5：搜尋多個關鍵字**<br>`grep -E "ERROR\|WARNING" app.log` | 顯示包含 ERROR 或 WARNING 的三行 | 1. `-E` 啟用擴展正則表達式<br>2. `\|` 表示「或」的關係 |
-
-**互動提問：**  
-「如果日誌檔很大，如何快速找出錯誤？」、「`grep -n` 和 `grep` 有什麼不同？」
-
-### 實務範例
-
-**範例 1：在日誌檔中搜尋錯誤**
+2. 建立咖啡店訂單系統的紀錄。
 
 ```bash
-# 建立測試日誌檔
-cat > app.log << 'EOF'
-2025-01-01 10:00:00 INFO: Application started
-2025-01-01 10:05:00 ERROR: Database connection failed
-2025-01-01 10:10:00 INFO: User logged in
-2025-01-01 10:15:00 ERROR: File not found
-2025-01-01 10:20:00 WARNING: Memory usage high
+cat > logs/shop.log << 'EOF'
+2026-01-15 09:00:00 INFO 系統啟動
+2026-01-15 09:05:12 ERROR 資料庫連線失敗
+2026-01-15 09:05:20 INFO 重新連線成功
+2026-01-15 09:30:45 WARNING 牛奶庫存不足
+2026-01-15 10:12:08 ERROR 付款逾時
+2026-01-15 10:15:33 INFO 訂單 1024 已完成
+2026-01-15 11:02:19 ERROR 付款逾時
 EOF
-
-# 搜尋所有錯誤
-grep "ERROR" app.log
-
-# 搜尋錯誤並顯示行號
-grep -n "ERROR" app.log
-
-# 搜尋錯誤或警告
-grep -E "ERROR|WARNING" app.log
 ```
 
-**範例 2：在配置檔中搜尋設定**
+3. 建立其他檔案。
 
 ```bash
-# 搜尋所有註解行（以 # 開頭）
-grep "^#" /etc/ssh/sshd_config
-
-# 搜尋非註解且非空白的行
-grep -v "^#" /etc/ssh/sshd_config | grep -v "^$"
+touch notes.txt old.tmp cache.tmp
 ```
 
----
+## 使用 grep 搜尋內容
 
-## 2️⃣ find：檔案搜尋的專家
-
-### 核心概念
-
-`find` 是 Linux 中最強大的檔案搜尋工具，可以根據檔名、大小、時間、權限等多種條件搜尋檔案。
-
-**基本語法：**
-```bash
-find [搜尋路徑] [搜尋條件] [動作]
-```
-
-### 基本使用
-
-| 指令 | 說明 | 範例 |
-| :--- | :--- | :--- |
-| `find . -name "檔名"` | 根據檔名搜尋 | `find . -name "*.txt"` |
-| `find . -type f` | 只搜尋檔案 | `find . -type f` |
-| `find . -type d` | 只搜尋目錄 | `find . -type d` |
-| `find . -size +100M` | 搜尋大於 100MB 的檔案 | `find . -size +100M` |
-| `find . -mtime -7` | 搜尋 7 天內修改的檔案 | `find . -mtime -7` |
-| `find . -user 使用者` | 搜尋特定使用者的檔案 | `find . -user pi` |
-| `find . -perm 644` | 搜尋特定權限的檔案 | `find . -perm 644` |
-
-### 課堂示範：find 基礎操作
-
-**目標：** 讓學生跟著老師一起操作，體驗 `find` 的檔案搜尋功能。
-
-| 老師操作 (Teacher's Action) | 預期結果 (Expected Outcome) | 解說重點 (Explanation Points) |
-| :--- | :--- | :--- |
-| **Step 1：建立測試環境**<br>`mkdir -p ~/demo_find/{docs,scripts,logs}`<br>`touch ~/demo_find/docs/file1.txt`<br>`touch ~/demo_find/scripts/script.sh`<br>`touch ~/demo_find/logs/app.log` | 建立測試目錄和檔案 | 1. 建立多層目錄結構<br>2. 建立不同類型的檔案 |
-| **Step 2：搜尋 .txt 檔案**<br>`find ~/demo_find -name "*.txt"` | 顯示：<br>`/home/pi/demo_find/docs/file1.txt` | 1. `-name` 根據檔名搜尋<br>2. `*` 是萬用字元，代表任意字元 |
-| **Step 3：只搜尋檔案**<br>`find ~/demo_find -type f` | 顯示所有檔案（不包含目錄） | 1. `-type f` 只搜尋檔案<br>2. `-type d` 只搜尋目錄 |
-| **Step 4：搜尋多種檔案類型**<br>`find ~/demo_find -name "*.txt" -o -name "*.log"` | 顯示所有 .txt 和 .log 檔案 | 1. `-o` 表示「或」的關係<br>2. 可以組合多個條件 |
-
-**互動提問：**  
-「如何找出所有 Python 檔案？」、「`find` 和 `ls` 有什麼不同？」
-
-### 實務範例
-
-**範例 1：搜尋特定類型的檔案**
+1. 找出所有錯誤。
 
 ```bash
-# 搜尋所有 .log 檔案
-find ~ -name "*.log"
-
-# 搜尋所有 .txt 和 .md 檔案
-find ~ -name "*.txt" -o -name "*.md"
-
-# 搜尋所有 Python 檔案
-find ~/projects -name "*.py"
+grep "ERROR" logs/shop.log
 ```
 
-**範例 2：搜尋大檔案**
+**預期結果**：顯示三行錯誤。
+
+2. 加上行號。
 
 ```bash
-# 搜尋大於 100MB 的檔案
-find /home -size +100M
-
-# 搜尋大於 1GB 的檔案並顯示大小
-find /home -size +1G -exec ls -lh {} \;
+grep -n "ERROR" logs/shop.log
 ```
 
-**範例 3：搜尋並執行動作**
+**預期結果**：行號是 2、5 與 7。
+
+3. 找出錯誤或警告。
 
 ```bash
-# 搜尋所有 .tmp 檔案並刪除
-find ~ -name "*.tmp" -delete
-
-# 搜尋所有 .log 檔案並顯示詳細資訊
-find ~ -name "*.log" -exec ls -lh {} \;
-
-# 搜尋所有空檔案
-find ~ -type f -empty
+grep -E "ERROR|WARNING" logs/shop.log
 ```
 
----
+**預期結果**：顯示四行。
 
-## 3️⃣ 管道 (|)：指令的組合技
+| 選項 | 用途 | 範例 |
+| --- | --- | --- |
+| `-i` | 不區分大小寫 | `grep -i "error" logs/shop.log` |
+| `-n` | 顯示行號 | `grep -n "付款" logs/shop.log` |
+| `-v` | 排除符合的內容 | `grep -v "INFO" logs/shop.log` |
+| `-c` | 計算行數 | `grep -c "ERROR" logs/shop.log` |
+| `-r` | 搜尋整個資料夾 | `grep -rn "付款" logs` |
+| `-C 1` | 一併顯示前後各一行 | `grep -C 1 "資料庫" logs/shop.log` |
 
-### 核心概念
+`^` 代表一行的開頭，`$` 代表結尾。例如 `grep "失敗$" logs/shop.log` 會找出以「失敗」結尾的內容。
 
-**管道 (`|`)** 可以將一個指令的輸出，作為另一個指令的輸入，讓多個指令串接起來，完成複雜的工作。
+## 使用 find 尋找檔案
 
-**基本語法：**
-```bash
-指令1 | 指令2 | 指令3
-```
+`grep` 搜尋檔案 **內容**，`find` 則依照檔名、大小或時間尋找檔案。
 
-### 課堂示範：管道組合操作
-
-**目標：** 讓學生跟著老師一起操作，體驗管道的強大功能。
-
-| 老師操作 (Teacher's Action) | 預期結果 (Expected Outcome) | 解說重點 (Explanation Points) |
-| :--- | :--- | :--- |
-| **Step 1：建立測試檔案**<br>`echo "import os" > ~/demo_find/scripts/test1.py`<br>`echo "import sys" > ~/demo_find/scripts/test2.py`<br>`echo "import os" > ~/demo_find/scripts/test3.py` | 建立三個 Python 檔案 | 準備測試資料 |
-| **Step 2：組合 find 和 grep**<br>`find ~/demo_find -name "*.py" -exec grep -H "import os" {} \;` | 顯示包含 "import os" 的檔案和行 | 1. `find` 找出所有 .py 檔案<br>2. `-exec` 對每個找到的檔案執行 `grep`<br>3. `-H` 顯示檔案名 |
-| **Step 3：統計檔案數量**<br>`ls -1 ~/demo_find | wc -l` | 顯示數字（檔案和目錄的總數） | 1. `ls -1` 每行一個檔案<br>2. `wc -l` 統計行數<br>3. 管道將前一個指令的輸出傳給下一個 |
-
-**互動提問：**  
-「管道 `\|` 的作用是什麼？」、「如何組合多個指令完成複雜任務？」
-
-### 實務範例
-
-**範例 1：組合 grep 和 find**
+1. 找出所有 `.log` 檔案。
 
 ```bash
-# 搜尋所有 .py 檔案，並在其中找 "import os"
-find ~/projects -name "*.py" | xargs grep "import os"
-
-# 或使用更安全的方式
-find ~/projects -name "*.py" -exec grep -H "import os" {} \;
+find . -name "*.log"
 ```
 
-**範例 2：統計檔案數量**
+**預期結果**：顯示 `./logs/shop.log`。檔名樣式要加上引號。
+
+| 條件 | 用途 | 範例 |
+| --- | --- | --- |
+| `-iname` | 不區分大小寫 | `find . -iname "*.TXT"` |
+| `-type f`、`-type d` | 只找檔案、只找資料夾 | `find . -type d` |
+| `-size +100M` | 大於 100 MB | `find ~ -type f -size +100M` |
+| `-mtime -7` | 最近 7 天內修改 | `find ~ -type f -mtime -7` |
+| `-empty` | 空的檔案 | `find . -type f -empty` |
+
+### 安全刪除找到的檔案
+
+1. 先列出要刪除的檔案。
 
 ```bash
-# 計算當前目錄下的檔案數量
-ls -1 | wc -l
-
-# 計算包含 "error" 的行數
-grep -r "error" ~/logs | wc -l
+find . -type f -name "*.tmp"
 ```
 
-**範例 3：過濾和排序**
+**預期結果**：只有 `old.tmp` 與 `cache.tmp`。
+
+2. 確認清單正確後，在 **相同條件的最後** 加上 `-delete`。
 
 ```bash
-# 列出所有程序，過濾出 python，並排序
-ps aux | grep python | sort
-
-# 列出檔案，過濾出 .txt，顯示前 10 個
-ls -1 | grep "\.txt$" | head -10
+find . -type f -name "*.tmp" -delete
 ```
 
----
+> `-delete` 必須放在最後。放在條件前面會刪除所有內容。
 
-## 4️⃣ head 與 tail：查看檔案頭尾
+## 使用管道串接指令
 
-### 核心概念
+**管道（Pipe）** 使用 `|`，將左邊的結果交給右邊處理。
 
-- **`head`**：顯示檔案的前幾行（預設 10 行）
-- **`tail`**：顯示檔案的最後幾行（預設 10 行）
+![紀錄經過 grep 篩選、cut 取出文字、sort 排序，再由 uniq 計算次數](../images/pipeline.svg)
 
-### 基本使用
-
-| 指令 | 說明 | 範例 |
-| :--- | :--- | :--- |
-| `head 檔案` | 顯示前 10 行 | `head log.txt` |
-| `head -n 20 檔案` | 顯示前 20 行 | `head -n 20 log.txt` |
-| `tail 檔案` | 顯示最後 10 行 | `tail log.txt` |
-| `tail -n 20 檔案` | 顯示最後 20 行 | `tail -n 20 log.txt` |
-| `tail -f 檔案` | 即時監看檔案（常用於日誌） | `tail -f app.log` |
-
-### 實務範例
-
-**範例 1：查看日誌檔**
+1. 計算錯誤數量。
 
 ```bash
-# 查看日誌檔的最後 50 行
-tail -n 50 /var/log/syslog
-
-# 即時監看日誌檔（非常實用！）
-tail -f /var/log/syslog
+grep "ERROR" logs/shop.log | wc -l
 ```
 
-**範例 2：查看配置檔開頭**
+**預期結果**：顯示 3。
+
+2. 統計每種錯誤的次數。
 
 ```bash
-# 查看配置檔的前 20 行
-head -n 20 /etc/ssh/sshd_config
+grep "ERROR" logs/shop.log | cut -d ' ' -f 4- | sort | uniq -c | sort -nr
 ```
 
----
+**預期結果**：「付款逾時」是 2 次，「資料庫連線失敗」是 1 次。
 
-## 5️⃣ wc：統計工具
+| 工具 | 用途 |
+| --- | --- |
+| `cut -d ' ' -f 4-` | 用空白分隔，保留第 4 欄之後的內容 |
+| `sort` | 排序，`-n` 依照數字，`-r` 由大到小 |
+| `uniq -c` | 合併 **相鄰** 的相同內容並計算次數，因此要先排序 |
+| `wc -l` | 計算行數 |
+| `head`、`tail` | 只顯示開頭或結尾 |
 
-### 核心概念
-
-`wc` (word count) 可以統計檔案的行數、字數、字元數。
-
-### 基本使用
-
-| 指令 | 說明 | 範例 |
-| :--- | :--- | :--- |
-| `wc 檔案` | 顯示行數、字數、字元數 | `wc file.txt` |
-| `wc -l 檔案` | 只顯示行數 | `wc -l file.txt` |
-| `wc -w 檔案` | 只顯示字數 | `wc -w file.txt` |
-| `wc -c 檔案` | 只顯示字元數 | `wc -c file.txt` |
-
-### 實務範例
+3. 將結果存成檔案，同時顯示在畫面上。
 
 ```bash
-# 統計檔案的行數
-wc -l log.txt
-
-# 統計目錄下所有 .py 檔案的總行數
-find ~/projects -name "*.py" -exec wc -l {} + | tail -1
-
-# 統計包含 "error" 的行數
-grep -r "error" ~/logs | wc -l
+grep "ERROR" logs/shop.log | tee errors.txt
 ```
 
----
+## 搜尋服務的紀錄
 
-## 6️⃣ 綜合實務範例
+以下指令可以檢查本專案的服務。
 
-### 範例 1：分析日誌檔
+| 服務 | 指令 |
+| --- | --- |
+| Ollama | `sudo journalctl -u ollama --since today --no-pager \| grep -i "error"` |
+| Open WebUI | `docker logs open-webui 2>&1 \| grep -i "error" \| tail -n 20` |
 
-**情境：** 分析應用程式的日誌檔，找出錯誤和警告。
+`2>&1` 會將錯誤訊息一併交給 `grep`。沒有顯示任何內容，表示沒有找到符合的文字。
+
+## 自己改改看
+
+找出上午 10 點之後的錯誤，並只顯示時間與訊息。
+
+<details>
+<summary>參考答案</summary>
 
 ```bash
-# 建立測試日誌檔
-cat > app.log << 'EOF'
-2025-01-01 10:00:00 INFO: Application started
-2025-01-01 10:05:00 ERROR: Database connection failed
-2025-01-01 10:10:00 INFO: User logged in
-2025-01-01 10:15:00 ERROR: File not found
-2025-01-01 10:20:00 WARNING: Memory usage high
-2025-01-01 10:25:00 INFO: Request processed
-2025-01-01 10:30:00 ERROR: Timeout occurred
-EOF
-
-# 1. 統計總行數
-wc -l app.log
-
-# 2. 找出所有錯誤
-grep "ERROR" app.log
-
-# 3. 統計錯誤數量
-grep "ERROR" app.log | wc -l
-
-# 4. 找出錯誤並顯示行號
-grep -n "ERROR" app.log
-
-# 5. 找出錯誤或警告
-grep -E "ERROR|WARNING" app.log
-
-# 6. 查看最後 5 行
-tail -n 5 app.log
+grep -E " 1[0-9]:.* ERROR " logs/shop.log | cut -d ' ' -f 2,4-
 ```
 
-### 範例 2：清理專案檔案
+`1[0-9]` 代表 10 到 19 點。結果會顯示 `10:12:08 付款逾時` 與 `11:02:19 付款逾時`。
 
-**情境：** 找出並清理專案中的臨時檔案。
+</details>
 
-```bash
-# 1. 找出所有 .tmp 檔案
-find ~/projects -name "*.tmp"
+[↑ 回到本章導覽](#07-文字處理與搜尋)
 
-# 2. 找出所有空檔案
-find ~/projects -type f -empty
+## 常見問題
 
-# 3. 找出大於 100MB 的檔案
-find ~/projects -size +100M
+| 現象 | 處理方式 |
+| --- | --- |
+| `grep` 沒有顯示內容 | 檢查大小寫，或加上 `-i` |
+| `grep` 停住不動 | 可能忘記輸入檔名，按 `Ctrl + C` 重新輸入 |
+| `find` 出現許多 `Permission denied` | 縮小搜尋範圍，或在最後加上 `2>/dev/null` 隱藏錯誤 |
+| `uniq -c` 仍有重複內容 | 先用 `sort` 排序 |
 
-# 4. 找出並刪除所有 .tmp 檔案（謹慎使用！）
-find ~/projects -name "*.tmp" -delete
-```
+## 自我檢核
 
-### 範例 3：搜尋程式碼
+- 能說明 `grep` 與 `find` 的差別。
+- 能統計紀錄中每種錯誤的次數。
+- 使用 `-delete` 前，會先列出檔案確認。
 
-**情境：** 在專案中搜尋特定的函數或變數。
-
-```bash
-# 1. 在所有 Python 檔案中搜尋 "def main"
-find ~/projects -name "*.py" -exec grep -H "def main" {} \;
-
-# 2. 搜尋並顯示檔案名和行號
-find ~/projects -name "*.py" -exec grep -Hn "import os" {} \;
-
-# 3. 只顯示包含關鍵字的檔案名
-find ~/projects -name "*.py" -exec grep -l "TODO" {} \;
-```
-
----
-
-## 7️⃣ 進階技巧
-
-### 正則表達式基礎
-
-`grep` 支援正則表達式，可以進行更複雜的搜尋：
-
-```bash
-# 搜尋以 "error" 開頭的行
-grep "^error" file.txt
-
-# 搜尋以 ".log" 結尾的行
-grep "\.log$" file.txt
-
-# 搜尋包含數字 3 次以上的行
-grep "[0-9]\{3,\}" file.txt
-```
-
-### find 的進階用法
-
-```bash
-# 搜尋並複製到另一個目錄
-find ~/source -name "*.txt" -exec cp {} ~/backup/ \;
-
-# 搜尋並修改權限
-find ~/scripts -name "*.sh" -exec chmod +x {} \;
-
-# 搜尋最近 7 天內修改的檔案
-find ~ -type f -mtime -7
-```
-
-### 組合多個工具
-
-```bash
-# 找出所有 .log 檔案，搜尋 "error"，統計數量
-find ~/logs -name "*.log" -exec grep -l "error" {} \; | wc -l
-
-# 列出所有程序，過濾出 python，顯示前 5 個
-ps aux | grep python | head -5
-
-# 統計目錄下所有檔案的行數總和
-find ~/projects -type f -name "*.py" -exec wc -l {} + | tail -1
-```
-
----
-
-## 8️⃣ 常見問題與除錯
-
-### 問題 1：grep 找不到檔案
-
-**錯誤：**
-```bash
-grep "error" *.log
-# grep: *.log: No such file or directory
-```
-
-**解決方法：**
-```bash
-# 先確認檔案是否存在
-ls *.log
-
-# 或使用 find 先找出檔案
-find . -name "*.log" -exec grep "error" {} \;
-```
-
-### 問題 2：find 搜尋太慢
-
-**原因：** 在大型目錄中搜尋會很慢
-
-**解決方法：**
-```bash
-# 限制搜尋深度
-find ~/projects -maxdepth 3 -name "*.py"
-
-# 排除特定目錄
-find ~/projects -path "*/node_modules" -prune -o -name "*.py" -print
-```
-
-### 問題 3：管道指令失敗
-
-**錯誤：** 前一個指令失敗導致後續指令也失敗
-
-**解決方法：**
-```bash
-# 使用 set -o pipefail 或檢查每個指令的返回值
-grep "error" file.txt | head -10
-# 如果 grep 找不到，head 仍會執行（但沒有輸入）
-```
-
----
-
-## 9️⃣ 總結
-
-### 核心要點
-
-1. **`grep`** 是文字搜尋的利器，可以快速在檔案中找內容
-2. **`find`** 是檔案搜尋的專家，可以根據多種條件搜尋檔案
-3. **管道 (`|`)** 可以組合多個指令，完成複雜的工作
-4. **`head`/`tail`** 用於查看檔案的頭尾
-5. **`wc`** 用於統計檔案的行數、字數
-
-### 實務建議
-
-- ✅ **日誌分析**：使用 `grep` + `tail` 快速找出問題
-- ✅ **檔案清理**：使用 `find` 找出不需要的檔案
-- ✅ **程式碼搜尋**：使用 `find` + `grep` 在專案中搜尋
-- ✅ **組合使用**：善用管道串接多個指令
-
-### 下一步
-
-完成 `student.md` 中的練習，親手體驗這些工具的強大功能！
-
+[⬅️ 06 環境變數與 PATH](../06_環境變數與PATH/README.md) ｜ [🏠 回總覽](../README.md) ｜ [08 系統監控與軟體管理 ➔](../08_系統監控與軟體管理/README.md)

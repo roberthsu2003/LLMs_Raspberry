@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1011 410"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>哪些裝置可以使用 Ollama</title>
+  <desc>預設的 127.0.0.1 只接受 Raspberry Pi 本機。設為 0.0.0.0 後，Docker 容器與區域網路的電腦也能連線。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="505.624" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">哪些裝置可以使用 Ollama</text>
+  <rect x="40" y="96" width="274.416" height="95" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="177.208" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">Raspberry Pi 本機</text>
+  <text x="177.208" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">終端機或主機網路</text>
+  <path d="M320.416 143.5 L362.416 143.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="368.416" y="96" width="274.416" height="95" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="505.624" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">預設 127.0.0.1</text>
+  <text x="505.624" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">只接受本機連線</text>
+  <path d="M648.832 143.5 L690.832 143.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="696.832" y="96" width="274.416" height="95" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="834.04" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">Ollama</text>
+  <text x="834.04" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">埠號 11434</text>
+  <rect x="40" y="275" width="274.416" height="95" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="177.208" y="315" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">容器與其他電腦</text>
+  <text x="177.208" y="349" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">橋接網路或區域網路</text>
+  <path d="M320.416 322.5 L362.416 322.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="368.416" y="275" width="274.416" height="95" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="505.624" y="315" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">設為 0.0.0.0</text>
+  <text x="505.624" y="349" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">接受所有連線</text>
+  <path d="M648.832 322.5 L690.832 322.5" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="696.832" y="275" width="274.416" height="95" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="834.04" y="315" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">Ollama</text>
+  <text x="834.04" y="349" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">埠號 11434</text>
+</svg>

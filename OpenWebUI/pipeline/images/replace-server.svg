@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1026 472"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>流程執行位置的改變</title>
+  <desc>舊做法由 Open WebUI 連到獨立的 Pipeline Server 再使用模型，新做法在 Open WebUI 內執行自訂模型函式，再使用模型。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="512.8" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">流程執行位置的改變</text>
+  <rect x="40" y="96" width="279.2" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="179.6" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">舊做法：Open WebUI</text>
+  <text x="179.6" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">傳送提問</text>
+  <path d="M325.2 159 L367.2 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="373.2" y="96" width="279.2" height="126" rx="14" fill="#FFF3E0" stroke="#B45F06" stroke-width="2.5" />
+  <text x="512.8" y="136" font-size="23" font-weight="700" fill="#B45F06" text-anchor="middle">Pipeline Server</text>
+  <text x="512.8" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">官方已停止維護</text>
+  <path d="M658.4 159 L700.4 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="706.4" y="96" width="279.2" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="846" y="136" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">模型或外部服務</text>
+  <text x="846" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">產生或查詢資料</text>
+  <rect x="40" y="306" width="279.2" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="179.6" y="346" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">新做法：Open WebUI</text>
+  <text x="179.6" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">內建自訂模型（Pipe）</text>
+  <text x="179.6" y="411" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">依順序執行流程</text>
+  <path d="M325.2 369 L367.2 369" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="373.2" y="306" width="279.2" height="126" rx="14" fill="#E7F6EC" stroke="#2B7A4B" stroke-width="2.5" />
+  <text x="512.8" y="346" font-size="23" font-weight="700" fill="#2B7A4B" text-anchor="middle">模型或外部服務</text>
+  <text x="512.8" y="380" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">產生或查詢資料</text>
+</svg>

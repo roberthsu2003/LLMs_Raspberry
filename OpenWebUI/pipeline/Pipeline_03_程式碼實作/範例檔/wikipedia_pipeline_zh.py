@@ -9,6 +9,9 @@ version: 0.4.3
 licence: MIT
 """
 
+# 舊版對照：只供說明如何改寫，請勿用於新的環境
+# 新版程式請看同資料夾的 wikipedia_pipe_zh.py
+
 import os
 import re
 import time

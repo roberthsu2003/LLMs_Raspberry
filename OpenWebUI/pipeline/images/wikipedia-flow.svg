@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1010 262"
+     width="100%" height="100%"
+     preserveAspectRatio="xMidYMid meet"
+     style="background-color: #fff"
+     font-family="system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title>維基百科查詢的處理流程</title>
+  <desc>程式用分號分開主題，逐一查詢維基百科，縮短摘要並附上來源，過程不使用語言模型。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#374151" />
+    </marker>
+  </defs>
+  <text x="505" y="56" font-size="30" font-weight="700" fill="#111827" text-anchor="middle">維基百科查詢的處理流程</text>
+  <rect x="40" y="96" width="192" height="126" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="2.5" />
+  <text x="136" y="136" font-size="23" font-weight="700" fill="#4B5563" text-anchor="middle">輸入主題</text>
+  <text x="136" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">樹莓派；Python</text>
+  <path d="M238 159 L280 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="286" y="96" width="192" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="382" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">分開主題</text>
+  <text x="382" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">最多三個</text>
+  <path d="M484 159 L526 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="532" y="96" width="192" height="126" rx="14" fill="#F1EBFB" stroke="#6B46A8" stroke-width="2.5" />
+  <text x="628" y="136" font-size="23" font-weight="700" fill="#6B46A8" text-anchor="middle">查詢維基百科</text>
+  <text x="628" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">逐一取得</text>
+  <text x="628" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">相關條目</text>
+  <path d="M730 159 L772 159" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#arrow)" />
+  <rect x="778" y="96" width="192" height="126" rx="14" fill="#E8F1FD" stroke="#2563A8" stroke-width="2.5" />
+  <text x="874" y="136" font-size="23" font-weight="700" fill="#2563A8" text-anchor="middle">整理結果</text>
+  <text x="874" y="170" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">縮短摘要</text>
+  <text x="874" y="201" font-size="20" font-weight="400" fill="#111827" text-anchor="middle">附上來源連結</text>
+</svg>

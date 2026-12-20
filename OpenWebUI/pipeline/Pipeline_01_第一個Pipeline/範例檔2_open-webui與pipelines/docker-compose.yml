@@ -1,3 +1,7 @@
+# 舊版對照：Pipelines 已停止維護，不會再修補安全性問題
+# 只供尚未搬移的環境核對設定，請勿用於新的部署
+name: legacy-webui-pipelines
+
 services:
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
@@ -6,34 +10,35 @@ services:
     networks:
       - webui-net
     ports:
-      - "8080:8080" # 宿主機可用 http://localhost:8080 存取
+      - "8080:8080"
     volumes:
       - open-webui:/app/backend/data
     environment:
       OLLAMA_BASE_URL: http://host.docker.internal:11434
     extra_hosts:
-      - "host.docker.internal:host-gateway" # Linux/Raspberry Pi 需要這行才能解析
+      - "host.docker.internal:host-gateway" # 讓容器連到 Raspberry Pi 上的 Ollama
 
   pipelines:
     image: ghcr.io/open-webui/pipelines:main
     container_name: pipelines
-    restart: always
+    restart: unless-stopped
     networks:
       - webui-net
     ports:
-      - "9099:9099"
+      - "127.0.0.1:9099:9099" # 只允許 Raspberry Pi 本機連線
     volumes:
       - pipelines:/app/pipelines
+    environment:
+      PIPELINES_API_KEY: ${PIPELINES_API_KEY:?請先在 .env 設定自己的金鑰}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-networks:
-  webui-net:
-    name: webui-net
-    driver: bridge
-
 volumes:
   open-webui:
-    name: open-webui
+    external: true # 使用事先建立的 Volume，保留原有帳號與對話
   pipelines:
     name: pipelines
+
+networks:
+  webui-net:
+    external: true # 使用事先建立的網路

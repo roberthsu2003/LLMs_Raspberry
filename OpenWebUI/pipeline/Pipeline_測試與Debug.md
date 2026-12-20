@@ -1,282 +1,144 @@
-# Pipeline 測試與 Debug 指南
+[課程總覽](../../README.md) › [流程設計總覽](./README.md) › 04 測試與除錯
 
-本文件說明如何使用 **Python 虛擬環境** 進行 Pipeline 的本地開發、除錯與測試，無需每次都透過 Docker 重建映像。
+**學習進度** ｜ [00 認識流程與相容介面](./Pipeline_00_認識Pipeline/README.md) ｜ [01 第一個多步驟流程](./Pipeline_01_第一個Pipeline/README.md) ｜ [02 停用舊服務並保留對外連線](./Pipeline_02_整合Cloudflare/README.md) ｜ [03 改寫維基百科流程](./Pipeline_03_程式碼實作/README.md) ｜ **04 測試與除錯** ｜ [05 舊程式對照與常見問題](./Pipeline_完整教學指南.md)
 
----
+# 04 測試與除錯
 
-## 📋 目錄
+**本章導覽** ｜ [準備測試環境](#準備測試環境) ｜ [直接執行 Pipe](#直接執行-pipe) ｜ [自動檢查結果](#自動檢查結果) ｜ [逐行檢查程式](#逐行檢查程式) ｜ [在 Open WebUI 查看紀錄](#在-open-webui-查看紀錄) ｜ [判斷問題來源](#判斷問題來源) ｜ [自我檢核](#自我檢核)
 
-- [為什麼要用虛擬環境開發？](#為什麼要用虛擬環境開發)
-- [本地開發環境設定](#本地開發環境設定)
-- [Debug 方式](#debug-方式)
-- [測試方式](#測試方式)
-- [與 Docker 的差異](#與-docker-的差異)
+每次修改都貼到 Open WebUI 再提問，很難分辨是程式錯誤還是設定問題。先在電腦上直接執行 Pipe，確認結果後再安裝，可以更快找到原因。
 
----
+本章使用[第 03 章的範例檔](./Pipeline_03_程式碼實作/README.md)。
 
-## 為什麼要用虛擬環境開發？
+| 檔案 | 用途 |
+| --- | --- |
+| [`wikipedia_pipe_zh.py`](./Pipeline_03_程式碼實作/範例檔/wikipedia_pipe_zh.py) | 要測試的 Pipe |
+| [`run_pipe.py`](./Pipeline_03_程式碼實作/範例檔/run_pipe.py) | 代替 Open WebUI 傳入提問 |
+| [`test_wikipedia_pipe.py`](./Pipeline_03_程式碼實作/範例檔/test_wikipedia_pipe.py) | 使用假資料自動檢查結果 |
 
-| 項目 | 虛擬環境（本地） | Docker |
-|------|------------------|--------|
-| **Debug** | 可用 `pdb`、`breakpoint()`、IDE 中斷點 | 需進入容器或遠端除錯 |
-| **修改程式** | 改完直接重跑或 `--reload` | 需重啟容器 |
-| **安裝依賴** | `pip install` 即可 | 需改 Dockerfile 並 rebuild |
-| **迭代速度** | 快 | 較慢 |
+## 準備測試環境
 
-**建議流程：** 先用虛擬環境開發、debug、單元測試，確認沒問題後再打包成 Docker 或上傳至 Open WebUI。
+可在 Raspberry Pi 或自己的電腦操作。尚未安裝 uv 時，先看[安裝步驟](../mcp/自訂MCP_01_第一個自訂工具/uv開發環境.md#安裝-uv)。
 
----
-
-## 本地開發環境設定
-
-### 前置需求
-
-- **Python 3.11**（官方唯一支援版本）
-- `git`
-
-### 步驟 1：克隆 Pipelines 專案
+1. 從專案根目錄進入範例資料夾。
 
 ```bash
-git clone https://github.com/open-webui/pipelines.git
-cd pipelines
+cd OpenWebUI/pipeline/Pipeline_03_程式碼實作/範例檔
 ```
 
-### 步驟 2：建立虛擬環境
-
-**方式 A：使用 venv**
+2. 建立虛擬環境（Virtual Environment）。
 
 ```bash
-python3.11 -m venv venv
-source venv/bin/activate   # macOS / Linux
-# 或
-# venv\Scripts\activate    # Windows
-```
-
-**方式 B：使用 uv（較快）**
-
-```bash
-# 安裝 uv
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# 建立虛擬環境
 uv venv
-source .venv/bin/activate  # macOS / Linux
 ```
 
-### 步驟 3：安裝依賴
+3. 安裝套件。
 
 ```bash
-pip install -r requirements.txt
-
-# 若你的 Pipeline 需要額外套件（如 Wikipedia Pipeline）
-pip install wikipedia
+uv pip install httpx pydantic pytest
 ```
 
-### 步驟 4：放置你的 Pipeline 程式碼
-
-將你的 `.py` 檔放到 `pipelines/` 目錄（或自訂目錄）：
+4. 啟用虛擬環境。Windows PowerShell 改用 `.venv\Scripts\Activate.ps1`。
 
 ```bash
-mkdir -p pipelines
-cp /path/to/your_pipeline.py pipelines/
+source .venv/bin/activate
 ```
 
-### 步驟 5：啟動 Pipeline Server
+## 直接執行 Pipe
 
 ```bash
-# 使用預設 pipelines 目錄
-sh ./start.sh
-
-# 或指定自訂目錄
-export PIPELINES_DIR=./my_pipelines
-sh ./start.sh
+python run_pipe.py "樹莓派；Python"
 ```
 
-Server 會在 `http://localhost:9099` 啟動。
+**預期結果**：終端機依序顯示 `[狀態] 正在查詢`、`[狀態] 查詢完成`，以及兩個主題的摘要。
 
-### 步驟 6：熱重載（開發時推薦）
+`run_pipe.py` 做了兩件事。
 
-專案內有 `dev.sh`，會啟用 `--reload`，修改 `.py` 後會自動重載：
+- 將文字放進 `body`，格式與 Open WebUI 傳入的資料相同。
+- 用 `show_event` 接收狀態訊息，取代畫面上的進度文字。
+
+測試自己的 Pipe 時，把 `from wikipedia_pipe_zh import Pipe` 的檔名換成自己的程式即可。
+
+## 自動檢查結果
+
+網路資料每天都可能改變，不適合用來判斷程式是否正確。測試檔改用固定的假資料，不需要連線。
 
 ```bash
-sh ./dev.sh
+python -m pytest -q
 ```
 
----
+**預期結果**：顯示 `5 passed`。
 
-## Debug 方式
+| 測試 | 確認的內容 |
+| --- | --- |
+| `test_summary_is_shortened` | 摘要不超過 300 字 |
+| `test_multiple_topics` | 最多查詢三個主題 |
+| `test_no_result` | 找不到資料時有清楚說明 |
+| `test_connection_error` | 連線失敗時不會停在「正在查詢」 |
+| `test_title_request_does_not_search` | 系統產生標題時不會查詢網路 |
 
-### 方式 1：使用 `breakpoint()` 或 `pdb`
+### 故意製造錯誤
 
-在 Pipeline 的 `pipe()` 方法內加入：
+1. 將 `wikipedia_pipe_zh.py` 的 `SUMMARY_LENGTH` 預設值改成 `200`。
+2. 再次執行 `python -m pytest -q`。
+3. 找到以 `FAILED` 開頭的文字，確認是 `test_summary_is_shortened`。
+4. 將數值改回 `300`，重新測試。
+
+**預期結果**：先看到 `1 failed, 4 passed`，改回後再次顯示 `5 passed`。
+
+## 逐行檢查程式
+
+想查看執行到一半的資料時，可在程式中加入 `breakpoint()`。
+
+1. 在 `pipe` 的 `results = []` 上方加入 `breakpoint()`。
+2. 執行 `python run_pipe.py "樹莓派；Python"`。
+3. 程式暫停後，輸入 `p topics` 查看分開後的主題。
+4. 輸入 `c` 繼續執行。
+
+| 指令 | 用途 |
+| --- | --- |
+| `p 變數名稱` | 顯示變數內容 |
+| `n` | 執行下一行 |
+| `s` | 進入函式內部 |
+| `c` | 繼續執行到結束或下一個暫停點 |
+| `q` | 停止程式 |
+
+> 貼到 Open WebUI 前，**務必刪除 `breakpoint()`**，否則對話會停住。
+
+## 在 Open WebUI 查看紀錄
+
+安裝後仍有問題時，可將資訊寫入容器（Container）的紀錄。
 
 ```python
-def pipe(self, user_message, model_id, messages, body):
-    breakpoint()  # Python 3.7+ 內建，會暫停並進入互動式 debugger
-    # 或
-    import pdb; pdb.set_trace()
+import logging
 
-    # ... 你的邏輯
+logger = logging.getLogger(__name__)
+logger.warning("查詢 %s 個主題", len(topics))
 ```
 
-執行 `sh ./start.sh` 或 `sh ./dev.sh` 後，當請求觸發到該行時會暫停，可輸入：
-
-- `n`：下一行
-- `s`：進入函數
-- `c`：繼續執行
-- `p 變數名`：印出變數值
-- `q`：離開
-
-### 方式 2：VS Code / Cursor 除錯
-
-在 pipelines 專案根目錄建立 `.vscode/launch.json`：
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Pipeline Server",
-      "type": "debugpy",
-      "request": "launch",
-      "module": "uvicorn",
-      "args": ["main:app", "--host", "0.0.0.0", "--port", "9099"],
-      "cwd": "${workspaceFolder}",
-      "env": {
-        "PIPELINES_DIR": "./pipelines"
-      }
-    }
-  ]
-}
-```
-
-需先安裝 `debugpy`：`pip install debugpy`
-
-在程式碼中設中斷點，按 **F5** 啟動除錯。
-
-### 方式 3：加入 Log 輸出
-
-```python
-from logging import getLogger
-logger = getLogger(__name__)
-logger.setLevel("DEBUG")
-
-def pipe(self, user_message, model_id, messages, body):
-    logger.info(f"user_message: {user_message}")
-    logger.debug(f"body: {body}")
-    # ...
-```
-
----
-
-## 測試方式
-
-### 方式 1：直接測試 `pipe()` 邏輯（不需啟動 Server）
-
-建立 `test_my_pipeline.py`：
-
-```python
-import sys
-sys.path.insert(0, "./pipelines")
-
-# 依你的 Pipeline 檔名調整
-from wikipedia_pipeline_zh import Pipeline
-
-p = Pipeline()
-for chunk in p.pipe("Taiwan", "wikipedia_pipeline", [], {"stream": True}):
-    print(chunk, end="")
-```
-
-執行：
+在 Raspberry Pi 查看紀錄。
 
 ```bash
-python test_my_pipeline.py
+docker logs --tail 50 -f open-webui
 ```
 
-可快速驗證 `pipe()` 的輸入輸出，無需啟動完整 API。
+**預期結果**：提問後出現 `查詢 2 個主題`。按 `Ctrl + C` 停止查看，不會關閉 Open WebUI。
 
-### 方式 2：使用 pytest 單元測試
+> 不要在紀錄中寫入金鑰（Key）、對話全文或客戶資料。檢查完成後，請移除測試用的紀錄。
 
-```bash
-pip install pytest
-```
+## 判斷問題來源
 
-建立 `tests/test_wikipedia_pipeline.py`：
+| 測試結果 | 優先檢查 |
+| --- | --- |
+| `pytest` 失敗 | 程式邏輯 |
+| `pytest` 成功，`run_pipe.py` 失敗 | 網路連線與外部服務 |
+| `run_pipe.py` 成功，Open WebUI 失敗 | 函式是否啟用、設定項目與套件 |
+| 本機能連到 Ollama，Open WebUI 不行 | 橋接網路（Bridge Network）內的 `127.0.0.1` 是容器自己，改用 `host.docker.internal` |
 
-```python
-import pytest
-import sys
-sys.path.insert(0, "../pipelines")
-from wikipedia_pipeline_zh import Pipeline
+## 自我檢核
 
-def test_pipe_returns_content():
-    p = Pipeline()
-    result = list(p.pipe("Python", "wikipedia_pipeline", [], {"stream": True}))
-    assert len(result) > 0
+- 能用 `run_pipe.py` 查詢自己指定的主題。
+- 測試顯示 `5 passed`。
+- 能從失敗訊息找到需要修改的設定。
 
-def test_pipe_handles_empty():
-    p = Pipeline()
-    result = list(p.pipe("", "wikipedia_pipeline", [], {"stream": True}))
-    assert len(result) >= 0
-```
-
-執行：
-
-```bash
-pytest tests/ -v
-```
-
-### 方式 3：透過 API 測試（需先啟動 Server）
-
-```bash
-# 測試 /v1/models
-curl -H "Authorization: Bearer 0p3n-w3bu!" http://localhost:9099/v1/models
-
-# 測試 chat completion
-curl -X POST http://localhost:9099/v1/chat/completions \
-  -H "Authorization: Bearer 0p3n-w3bu!" \
-  -H "Content-Type: application/json" \
-  -d '{"model": "wikipedia_pipeline", "messages": [{"role": "user", "content": "Taiwan"}]}'
-```
-
-### 方式 4：透過 Open WebUI 整合測試
-
-1. 啟動本地 Pipeline Server：`sh ./start.sh`
-2. 在 Open WebUI 的 **Settings → Connections → OpenAI API** 新增連線
-3. API URL：`http://localhost:9099`（若 Open WebUI 在 Docker 內則用 `http://host.docker.internal:9099`）
-4. API key：`0p3n-w3bu!`
-5. 在聊天介面選擇 Wikipedia Pipeline 進行實際對話測試
-
----
-
-## 與 Docker 的差異
-
-| 情境 | 虛擬環境 | Docker |
-|------|----------|--------|
-| **開發、Debug、單元測試** | ✅ 推薦 | ❌ 較不便 |
-| **正式部署** | 需自行管理環境 | ✅ 推薦 |
-| **與 Open WebUI 整合** | 兩者都支援 | 兩者都支援 |
-
----
-
-## 常見問題
-
-### Q: 虛擬環境開發完後，如何部署到 Docker？
-
-將 Pipeline 的 `.py` 檔放到 volume 或 bind mount 的目錄，或透過 Open WebUI 的 **Settings → Pipelines** 上傳。若需額外套件，自訂 Dockerfile 加入 `RUN pip install wikipedia` 等指令後重建映像。
-
-### Q: `PIPELINES_DIR` 預設是什麼？
-
-預設為 `./pipelines`。可透過環境變數覆寫：`export PIPELINES_DIR=/path/to/your/pipelines`
-
-### Q: 如何測試需要 Ollama 的 Pipeline？
-
-確保 Ollama 在本機運行（`http://127.0.0.1:11434`），Pipeline 程式內使用 `http://127.0.0.1:11434` 或 `http://localhost:11434` 連線即可。
-
----
-
-## 參考資源
-
-- [Open-WebUI Pipelines GitHub](https://github.com/open-webui/pipelines)
-- [Pipeline 完整教學指南](./Pipeline_完整教學指南.md)
-- [Pipeline_03 程式碼實作](./Pipeline_03_程式碼實作/README.md)
+[⬅️ 03 改寫維基百科流程](./Pipeline_03_程式碼實作/README.md) ｜ [🏠 回總覽](./README.md) ｜ [05 舊程式對照與常見問題 ➔](./Pipeline_完整教學指南.md)

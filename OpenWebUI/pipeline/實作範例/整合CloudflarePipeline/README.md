@@ -1,32 +1,14 @@
-# 整合 Cloudflare Pipeline
+[課程總覽](../../../../README.md) › [流程設計總覽](../../README.md) › [02 停用舊服務並保留對外連線](../../Pipeline_02_整合Cloudflare/README.md) › 實作範例
 
-open-webui + pipelines + cloudflared 完整部署範例。
+# 實作範例：Open WebUI 與 Cloudflare Tunnel
 
-## 檔案結構
+[`docker-compose.yml`](./docker-compose.yml) 會啟動 Open WebUI 與 Cloudflare Tunnel。舊版的 Pipeline Server 已移除，流程改用 Open WebUI 的自訂模型（Pipe）執行。
 
-```
-整合CloudflarePipeline/
-├── README.md
-├── docker-compose.yml
-├── pipelines.yaml      # Pipeline 設定（可選）
-└── .env               # CLOUDFLARE_TOKEN
-```
+1. 依照[第 02 章](../../Pipeline_02_整合Cloudflare/README.md#保留對外連線)確認網路與資料 Volume。
+2. 執行 `cp .env.example .env`，填入 Cloudflare 權杖（Token）。
+3. 在本資料夾執行 `docker compose up -d`。
+4. 開啟 `http://<樹莓派IP>:8080`。
 
-## 啟動
+**預期結果**：能登入 Open WebUI，並看到原有對話。
 
-```bash
-# 確保 open-webui volume 已建立
-docker volume create open-webui
-
-# 設定 .env 中的 CLOUDFLARE_TOKEN
-# 啟動服務
-docker compose up -d
-```
-
-## 服務
-
-| 服務 | Port | 說明 |
-|------|------|------|
-| open-webui | 8080 | Open WebUI 介面 |
-| pipelines | 9099 | Pipeline Server |
-| cloudflared | - | Cloudflare Tunnel |
+[⬅️ 回到第 02 章](../../Pipeline_02_整合Cloudflare/README.md)

@@ -1,3 +1,5 @@
+name: webui-tunnel # 專案名稱，資料夾名稱全是中文時必須自行指定
+
 services:
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
@@ -11,22 +13,8 @@ services:
       - open-webui:/app/backend/data
     environment:
       OLLAMA_BASE_URL: http://host.docker.internal:11434
-      MCP_ENABLE: "true"
     extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  pipelines:
-    image: ghcr.io/open-webui/pipelines:main
-    container_name: pipelines
-    restart: always
-    networks:
-      - webui-net
-    ports:
-      - "9099:9099"
-    volumes:
-      - pipelines:/app/pipelines
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "host.docker.internal:host-gateway" # 讓容器連到 Raspberry Pi 上的 Ollama
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -34,14 +22,12 @@ services:
     restart: unless-stopped
     networks:
       - webui-net
-    command: tunnel run --token ${CLOUDFLARE_TOKEN}
+    command: tunnel run --token ${CLOUDFLARE_TOKEN} # 權杖寫在 .env
 
 volumes:
   open-webui:
-    external: true
-  pipelines:
+    external: true # 使用事先建立的 Volume，保留原有帳號與對話
 
 networks:
   webui-net:
-    name: webui-net
-    driver: bridge
+    external: true # 使用事先建立的網路

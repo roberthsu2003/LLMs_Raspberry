@@ -1,12 +1,18 @@
+# 舊版對照：Pipelines 已停止維護，不會再修補安全性問題
+# 只供尚未搬移的環境核對設定，請勿用於新的部署
+name: legacy-pipelines
+
 services:
   pipelines:
     image: ghcr.io/open-webui/pipelines:main
     container_name: pipelines
-    restart: always
+    restart: unless-stopped
     ports:
-      - "9099:9099"
+      - "127.0.0.1:9099:9099" # 只允許 Raspberry Pi 本機連線
     volumes:
       - pipelines:/app/pipelines
+    environment:
+      PIPELINES_API_KEY: ${PIPELINES_API_KEY:?請先在 .env 設定自己的金鑰}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
